@@ -12,16 +12,24 @@ _PATTERNS = {
     "bill_no": (r"(?i)\b(?:(?:bill|invoice)\s*(?:no\b\.?|number\b|#)|receipt\s*(?:no\b\.?|number\b|#|:)|"
                 r"ref\b\.?(?:\s*no\b\.?)?)[ \t]*[:\-#]?[ \t]*((?=[A-Z0-9\-/]*\d)[A-Z0-9\-/]+)"),
     "gst_no": r"(?i)\bGST(?:IN)?\b\s*(?:no\b\.?|reg\b\.?)?\s*[:\-]?\s*([0-9A-Z]{15})\b",
-    "bill_date": (r"(?i)\bdate\b\s*[:\-]?\s*"
-                  r"(\d{4}-\d{2}-\d{2}|\d{1,2}[/\-]\d{1,2}[/\-]\d{4}|\d{1,2} [a-z]{3,9} \d{4})"),
+    # Any label containing "date" ("Bill Date", "Journey Date").
+    "bill_date": (r"(?i)\bdate\b[^:\n\d]{0,20}[:\-]?\s*"
+                  r"(\d{4}-\d{2}-\d{2}|\d{1,2}[/\-]\d{1,2}[/\-]\d{4}|\d{1,2}[ \-][a-z]{3,9}[ \-]\d{4})"),
     "bill_time": r"(?i)\btime\b\s*[:\-]?\s*(\d{1,2}[:.]\d{2}(?:\s*[ap]\.?m\b\.?)?)",
 }
-_DATE_FORMATS = ("%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y", "%d %b %Y", "%d %B %Y")  # day before month
+_DATE_FORMATS = ("%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y", "%d %b %Y", "%d %B %Y", "%d-%b-%Y", "%d-%B-%Y")
 _TIME_FORMATS = ("%H:%M", "%I:%M%p")
 _GREETING = r"(?i)\b(?:welcome|thank|thanks|hello|visit again)\b"
-# Line-anchored so "Sub Total" and "Tax Total" are not read as the bill total.
-_TOTAL = (r"(?im)^\s*(?:grand\s+total|net\s+total|total\s+amount|total|amount\s+payable)\s*[:\-]?\s*"
-          r"(?:rs\.?|inr|₹)?\s*([\d,]+(?:\.\d{1,2})?)\s*(?:/-)?\s*$")
+# Bill number under a looser label ("Token Number", "Folio Number"); needs a colon and a digit.
+_BILL_NO_LOOSE = (r"(?im)^[ \t]*(?![^:\n]*\b(?:date|time|amount|total|charges|fare)\b)[^:\n]*"
+                  r"\b(?:bill|invoice|receipt|ticket|token|folio|reference|ref)\b[^:\n]{0,15}:[ \t]*"
+                  r"((?=[A-Z0-9\-/]*\d)[A-Z0-9\-/]+)[ \t]*$")
+# A labelled number on its own line (the number may sit on the next line).
+_AMOUNT_LINE = (r"(?im)^[ \t]*([A-Za-z][A-Za-z .()]*?)[ \t]*[:\-]?[ \t]*\n?[ \t]*(?:rs\.?|inr|₹)?[ \t]*"
+                r"([\d,]+(?:\.\d{1,2})?)[ \t]*(?:/-)?[ \t]*$")
+_TOTAL_LABEL = r"(?i)\b(?:total|payable|due|fare|final|amount)\b"
+# Parts of a bill that are not its total. If any slips through, two values disagree and R1 asks.
+_NOT_TOTAL = r"(?i)\b(?:sub|tax|gst|cgst|sgst|igst|qty|quantity|items?|discount|advance|balance|tip|round)\b"
 _CATEGORIES = {
     "meal": r"restaurant|cafe|kitchen|dhaba|food|dine|lunch|dinner|breakfast|meal|coffee|dosa|thali",
     "cab": r"cab|taxi|ride|drop|pickup",
@@ -49,7 +57,11 @@ def _unlabelled_vendor(text: str) -> str | None:
 
 
 def _totals(text: str) -> set[float]:
-    return {float(t.replace(",", "")) for t in re.findall(_TOTAL, text) if t.strip(",")}
+    found = set()
+    for label, number in re.findall(_AMOUNT_LINE, text):
+        if re.search(_TOTAL_LABEL, label) and not re.search(_NOT_TOTAL, label) and number.strip(","):
+            found.add(float(number.replace(",", "")))
+    return found
 
 
 def _category(text: str, vendor: str | None) -> str | None:
@@ -81,6 +93,9 @@ def extract_fields(text: str, travel: tuple[date, date] | None = None) -> dict:
         m = re.search(pattern, text)
         if m:
             out[field] = m.group(1).strip()
+
+    if "bill_no" not in out and (m := re.search(_BILL_NO_LOOSE, text)):
+        out["bill_no"] = m.group(1)
 
     vendor = out.get("vendor") or _unlabelled_vendor(text)
     if vendor:

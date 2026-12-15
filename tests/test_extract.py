@@ -43,6 +43,27 @@ def test_greeting_is_not_read_as_vendor():
     assert extract_fields("Welcome!\nCedar Stay\nLodging")["vendor"] == "Cedar Stay"
 
 
+def test_other_total_labels():
+    for line, amount in [("Amount Due: Rs. 350", 350), ("Net amount: 500", 500), ("Final bill: Rs. 400", 400),
+                         ("Total Fare: Rs. 280", 280), ("Fare: Rs. 1200", 1200), ("Total Payable: INR 320", 320)]:
+        assert extract_fields(f"Cafe\nDinner: 99\n{line}")["amount"] == amount, line
+
+
+def test_parts_of_a_bill_are_not_the_total():
+    assert "amount" not in extract_fields("Sub Total: 450\nTax: 50\nTotal Items: 3")
+
+
+def test_other_bill_number_labels():
+    for label in ("Token Number", "Folio Number", "Trip Receipt", "Reference", "Invoice ID"):
+        assert extract_fields(f"Cafe\n{label}: AB-12")["bill_no"] == "AB-12", label
+    assert "bill_no" not in extract_fields("Bill Date: 03-Dec-2026")
+
+
+def test_date_with_month_name_and_dashes():
+    assert extract_fields("Bill Date: 03-Dec-2026")["bill_date"] == "2026-12-03"
+    assert extract_fields("Journey Date: 09/12/2026")["bill_date"] == "2026-12-09"
+
+
 def test_bill_body_outranks_vendor_name():
     assert extract_fields("Vendor: Hotel Annapurna\nLunch for one")["category"] == "meal"
 
