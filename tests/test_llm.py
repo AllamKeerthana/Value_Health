@@ -38,6 +38,12 @@ def test_invented_value_is_ignored(monkeypatch):
     assert read(monkeypatch, amount=999).amount is None
 
 
+def test_invented_time_is_ignored():
+    assert llm.reconcile({}, {"bill_time": "23:59"}, "Cab receipt\nTotal: 300", None) == {}
+    assert llm.reconcile({}, {"bill_time": "22:15"}, "Cab\nTime: 10:15 PM", None) == {"bill_time": "22:15"}
+    assert llm.reconcile({}, {"bill_time": "21:30"}, "Cab\nat 21.30 hrs", None) == {"bill_time": "21:30"}
+
+
 def test_model_cannot_settle_conflicting_totals(monkeypatch):
     use_model(monkeypatch, answer(amount=500))
     c = fill_from_text(Claim(employee_id="E1", bill_text="Cafe\nTotal: 500\nTotal: 650"))

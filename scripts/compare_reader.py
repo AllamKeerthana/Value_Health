@@ -1,6 +1,6 @@
 """Patterns alone against patterns + LLM, on dev claims and changed layouts.
 
-    python -m scripts.compare_reader --sample 20     # needs DATABASE_URL and LLM_* set
+    python -m scripts.compare_reader --sample 20 --batches data/challenge/batch_a.txt  # needs DATABASE_URL, LLM_*
 
 Never touches the test set. --sample limits the changed-layout runs to save API quota.
 """
@@ -9,6 +9,9 @@ import os
 import random
 
 from app import llm
+from pathlib import Path
+
+from scripts.challenge import parse
 from scripts.evaluate import accuracy, load, run_system
 from scripts.harness import CHANGES
 
@@ -31,6 +34,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--sample", type=int, default=20)
     ap.add_argument("--dev-only", action="store_true", help="skip the changed-layout runs")
+    ap.add_argument("--batches", nargs="*", default=[], help="hand-written bill files to include")
     args = ap.parse_args()
     n = args.sample
     key = os.environ.get("LLM_API_KEY")
@@ -43,6 +47,9 @@ def main() -> None:
         changed = [{**r, "bill_text": CHANGES[name](r["bill_text"])} for r in dev
                    if CHANGES[name](r["bill_text"]) != r["bill_text"]]
         cases.append((name, random.Random(1).sample(changed, min(n, len(changed)))))
+
+    for path in args.batches:
+        cases.append((Path(path).stem, parse(Path(path).read_text(encoding="utf-8-sig"))))
 
     print(f"model: {llm.model_name()}")
     print(f"{'bills':<20}{'n':>4}{'patterns':>10}{'+ LLM':>7}{'paid wrongly':>14}{'failed calls':>14}")

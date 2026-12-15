@@ -55,7 +55,7 @@ docker compose run --rm tools python -m scripts.evaluate --split test --score-on
 Set `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` in `.env` (any OpenAI-compatible API). The model
 only reads fields; it never decides. Its values must appear in the bill, and where it disagrees
 with the patterns the system asks. Without a key, or if a call fails, patterns are used alone.
-**Leave it off for now:** its one complete live run lowered dev accuracy and the re-run was cut short by a rate limit
+**Leave it off for now:** a local model lowered dev accuracy and still approved two bills wrongly
 ([evaluation](docs/evaluation.md)).
 All results above are patterns only.
 

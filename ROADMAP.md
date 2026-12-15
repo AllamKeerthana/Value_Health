@@ -6,7 +6,7 @@ accuracy on a sealed test set against a baseline. Code freeze 18:00.
 ## Next steps
 | # | Task | Done when |
 |---|---|---|
-| 1 | Re-measure the LLM reader with enough quota (paid tier or a local model) | It does not lower dev accuracy or approve wrongly; otherwise it stays off |
+| 1 | Try a larger local model with the LLM reader | No wrong approvals and no loss on dev; otherwise it stays off |
 | 2 | A fresh batch C of hand-written bills the author has not seen | Clean final score reported |
 | 3 | Hand-check dev and test labels | Noted in DATA.md |
 | 4 | Kickoff rules and data-layer change | New claims added, re-evaluated |

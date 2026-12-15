@@ -77,22 +77,26 @@ wrongly. The system never approved a bill wrongly on either batch.
 The 100% on batch A is not a result: the reader was fixed from those bills. A clean figure needs a
 new batch the author has not seen.
 
-## LLM reader (not proven; off by default)
-`openai/gpt-oss-20b` on Groq, `python -m scripts.compare_reader`. Right on decision and rule:
+## LLM reader (measured; off by default)
+On a laptop GPU: `qwen2.5:3b` through Ollama, `python -m scripts.compare_reader`.
+Bills right on decision and rule, patterns alone against patterns plus model:
 
-| Bills | n | Patterns | Patterns + LLM | Wrongly approved with LLM |
-|---|---|---|---|---|
-| Dev, unchanged | 80 | 80 | 69 | 4 |
-| New total label (sample) | 20 | 1 | 15 | 1 |
+| Bills | n | Patterns | + model, first run | + model, after fix | Wrongly approved (after fix) |
+|---|---|---|---|---|---|
+| Dev, unchanged | 80 | 80 | 70 | 72 | 0 |
+| New total label (`To Pay:`) | 20 | 1 | 16 | 17 | 0 |
+| New bill number label | 20 | 1 | 1 | 1 | 0 |
+| Month-first dates | 20 | 3 | 9 | 9 | 1 |
+| Batch A (hand-written) | 11 | 11 | 8 | 9 | 1 |
+| Batch B (hand-written) | 12 | 10 | 10 | 10 | 0 |
 
-1 and 2 calls failed respectively. The model helped on unfamiliar labels and hurt on known ones.
-One cause was found in the code: when a bill showed two different totals, the model could pick
-one. That is fixed and unit-tested, but **not re-measured**, because the free tier's daily request
-limit was used up. The other errors have not been diagnosed. The reader is therefore off by default.
-
-Second attempt on dev after the fix: 80 right with patterns alone, 78 with the model, none wrongly
-approved, but **67 of 80 model calls failed** (the same daily limit), so almost every claim was
-really read by patterns alone. Inconclusive. A fair measurement needs a paid tier or a local model.
+The model reads unfamiliar total labels well (1 to 17 of 20) but lowers accuracy on layouts the
+patterns already read, and still approved two bills it should not have. The first run found that
+the model invents bill times; the fix (a model value must appear in the bill) removed the 3
+wrongly approved dev claims. The model is therefore **off by default**: the rule for turning it on
+was no wrong approvals and no loss on dev, and it meets neither. An earlier Groq run
+(`openai/gpt-oss-20b`) was cut short by the free tier's daily limit and is inconclusive.
+A local call takes about 5 seconds.
 
 ## Where it is expected to fail
 Not measured; these follow from how the extractor works.

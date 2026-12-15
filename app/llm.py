@@ -37,7 +37,7 @@ def _ask(text: str) -> str:
             headers={"Authorization": f"Bearer {os.environ['LLM_API_KEY']}"},
             json={"model": os.environ["LLM_MODEL"], "temperature": 0,
                   "messages": [{"role": "system", "content": _PROMPT}, {"role": "user", "content": text}]},
-            timeout=20,
+            timeout=float(os.getenv("LLM_TIMEOUT", "20")),  # a local model needs longer on first use
         )
         if r.status_code != 429 or attempt == 2:  # free tiers rate-limit
             break
@@ -81,7 +81,10 @@ def _grounded(field: str, value, text: str, travel: tuple[date, date] | None):
         if field == "category":
             return value if value in ("meal", "cab", "hotel", "train") else None
         if field == "bill_time":
-            return datetime.strptime(value, "%H:%M").strftime("%H:%M")
+            clock = datetime.strptime(value, "%H:%M")
+            hours = {f"{clock.hour:02d}", str(clock.hour), f"{clock.hour % 12 or 12:02d}", str(clock.hour % 12 or 12)}
+            printed = re.search(rf"\b(?:{'|'.join(hours)})[:.]{clock.minute:02d}\b", text)
+            return clock.strftime("%H:%M") if printed else None  # a time the bill does not show is invented
         if field == "bill_date":
             day = date.fromisoformat(value)
             in_trip = not travel or travel[0] <= day <= travel[1]
