@@ -1,0 +1,144 @@
+# Hand-made challenge bills. Copy this file to batch_a.txt or batch_b.txt and replace the examples.
+# Invented shops, people and numbers only. Lines starting with # are ignored above the --- line.
+#
+# Each bill: a "=== name" line, the form lines, a "---" line, then the bill text exactly as written.
+#   expected       REQUIRED  decision and rule from policy/POLICY.md, e.g.  reject R3
+#   purpose        leave empty to test a missing trip purpose
+#   employee       same value = same person (needed for daily meal cap and duplicate tests)
+#   airport_trip   yes / no   (cabs)
+#   nights         a number   (hotels)
+#   prior_approval yes / no   (hotels)
+# Claims are submitted on 2026-12-10, so date normal bills between 2026-11-15 and 2026-12-09.
+# For duplicates and the daily cap, put the earlier claim first.
+
+=== B01-valid-train
+expected: approve OK
+purpose: technical workshop
+employee: C11
+---
+Vendor: Northern Rail Desk
+Ticket Ref: NR-1101
+Date of Travel: 2026-12-02
+Passenger Fare: Rs. 1450
+GSTIN: 29KLMNO1234P1Z6
+
+=== B02-old-bill
+expected: reject R7
+purpose: supplier inspection
+employee: C12
+---
+Vendor: Amber Food Studio
+Receipt Code: AF-1201
+Bill Date: 01-Nov-2026
+Food Total: Rs. 420
+
+=== B03-future-bill
+expected: needs_more_info R7
+purpose: office meeting
+employee: C13
+---
+Vendor: Morning Spoon Cafe
+Receipt No: MS-1301
+Date: 11-Dec-2026
+Total Amount: Rs. 300
+
+=== B04-same-bill-original-vendor
+expected: approve OK
+purpose: client discussion
+employee: C14
+---
+Vendor: Crystal Meal Point
+Bill Number: CM-1401
+Date: 03/12/2026
+Lunch Total: Rs. 350
+
+=== B05-same-bill-different-vendor
+expected: needs_more_info R2
+purpose: client discussion
+employee: C14
+---
+Vendor: Crystal Meals Centre
+Bill Number: CM-1401
+Date: 03/12/2026
+Lunch Total: Rs. 350
+
+=== B06-airport-cab
+expected: approve OK
+purpose: airport transfer
+employee: C15
+airport_trip: yes
+---
+Vendor: Blue Route Mobility
+Ride ID: BR-1501
+Travel Date: 04-Dec-2026
+Pickup: 14:15
+Fare Paid: INR 480
+
+=== B07-late-night-cab
+expected: approve OK
+purpose: late office meeting
+employee: C16
+airport_trip: no
+---
+Vendor: Night Owl Transport
+Receipt ID: NO-1601
+Date: 2026/12/05
+Pickup Time: 21:45
+Total Fare: Rs. 300
+
+=== B08-hotel-approved
+expected: approve OK
+purpose: annual business summit
+employee: C17
+nights: 2
+prior_approval: yes
+---
+Vendor: Maple Leaf Suites
+Stay Reference: ML-1701
+Bill Date: 06-Dec-2026
+Room Charges: Rs. 10000
+Amount Paid: Rs. 10000
+GSTIN: 29PQRST1234U1Z7
+
+=== B09-missing-gst
+expected: needs_more_info R6
+purpose: team lunch
+employee: C18
+---
+Vendor: Pepper Garden Dining
+Invoice No: PG-1801
+Date: 07/12/2026
+Meal Charges: 680
+Grand Total: Rs. 680
+
+=== B10-conflicting-total
+expected: needs_more_info R1
+purpose: client lunch
+employee: C19
+---
+Vendor: Copper Spoon Eatery
+Receipt Number: CS-1901
+Date: 08-Dec-2026
+Subtotal: Rs. 450
+Final Total: Rs. 650
+Amount Paid: Rs. 550
+
+=== B11-exact-meal-limit-first
+expected: approve OK
+purpose: project review
+employee: C20
+---
+Vendor: Fresh Fork Corner
+Bill ID: FF-2001
+Date: 09/12/2026
+Lunch Amount: Rs. 300
+
+=== B12-exact-meal-limit-second
+expected: approve OK
+purpose: project review
+employee: C20
+---
+Vendor: Tasty Trail Kitchen
+Receipt ID: TT-2002
+Date: 09/12/2026
+Dinner Amount: Rs. 500

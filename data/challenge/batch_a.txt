@@ -1,0 +1,138 @@
+# Hand-made challenge bills. Copy this file to batch_a.txt or batch_b.txt and replace the examples.
+# Invented shops, people and numbers only. Lines starting with # are ignored above the --- line.
+#
+# Each bill: a "=== name" line, the form lines, a "---" line, then the bill text exactly as written.
+#   expected       REQUIRED  decision and rule from policy/POLICY.md, e.g.  reject R3
+#   purpose        leave empty to test a missing trip purpose
+#   employee       same value = same person (needed for daily meal cap and duplicate tests)
+#   airport_trip   yes / no   (cabs)
+#   nights         a number   (hotels)
+#   prior_approval yes / no   (hotels)
+# Claims are submitted on 2026-12-10, so date normal bills between 2026-11-15 and 2026-12-09.
+# For duplicates and the daily cap, put the earlier claim first.
+
+=== A01-valid-meal
+expected: approve OK
+purpose: client meeting
+employee: C01
+---
+Vendor: Sunrise Food Corner
+Receipt Number: SF-1001
+Date: 02/12/2026
+Item: Lunch combo
+Grand Total: Rs. 450
+
+=== A02-missing-purpose
+expected: needs_more_info R1
+purpose:
+employee: C02
+---
+Vendor: Blue Plate Kitchen
+Bill No: BP-2001
+Bill Date: 03-Dec-2026
+Food Charges: 320
+Total Payable: INR 320
+
+=== A03-duplicate-first
+expected: approve OK
+purpose: office visit
+employee: C03
+---
+Vendor: Urban Meal Hub
+Invoice No: UM-3001
+Date: 04/12/2026
+Dinner: 350
+Amount Due: Rs. 350
+
+=== A04-duplicate-second
+expected: reject R2
+purpose: office visit
+employee: C03
+---
+Vendor: Urban Meal Hub
+Invoice No: UM-3001
+Date: 04/12/2026
+Dinner: 350
+Amount Due: Rs. 350
+
+=== A05-meal-first
+expected: approve OK
+purpose: project discussion
+employee: C04
+---
+Vendor: Green Bowl Cafe
+Receipt ID: GB-4001
+Date: 05/12/2026
+Lunch charges: Rs. 500
+Net amount: 500
+
+=== A06-meal-exceeds-limit
+expected: reject R3
+purpose: project discussion
+employee: C04
+---
+Vendor: Daily Dine House
+Token Number: DD-4002
+Date: 05/12/2026
+Dinner charges: 400
+Final bill: Rs. 400
+
+=== A07-cab-before-limit
+expected: reject R4
+purpose: office commute
+employee: C05
+airport_trip: no
+---
+Vendor: Swift Ride Services
+Trip Receipt: SR-5001
+Journey Date: 06/12/2026
+Pickup Time: 18:30
+Total Fare: Rs. 280
+
+=== A08-cab-missing-time
+expected: needs_more_info R4
+purpose: client visit
+employee: C06
+airport_trip: no
+---
+Vendor: Metro Cab Point
+Reference: MC-6001
+Date: 07/12/2026
+Ride Amount: Rs. 350
+
+=== A09-invalid-gst
+expected: needs_more_info R6
+purpose: equipment vendor meeting
+employee: C07
+---
+Vendor: Royal Stay Inn
+Invoice ID: RS-7001
+Date: 08/12/2026
+Room Charges: 750
+Total Amount: INR 750
+GSTIN: 12345INVALID
+
+=== A10-hotel-needs-approval
+expected: needs_more_info R5
+purpose: business conference
+employee: C08
+nights: 2
+prior_approval: no
+---
+Vendor: Cloud Nine Residency
+Folio Number: CN-8001
+Check-out Bill Date: 08-Dec-2026
+Room Tariff: 9000
+Total Payable: Rs. 9000
+GSTIN: 29ABCDE1234F1Z5
+
+=== A11-valid-train
+expected: approve OK
+purpose: client site visit
+employee: C09
+---
+Vendor: Silver Track Rail
+Ticket Number: ST-9001
+Journey Date: 09/12/2026
+Fare: Rs. 1200
+GSTIN: 29FGHIJ5678K1Z2
