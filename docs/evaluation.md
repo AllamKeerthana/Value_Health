@@ -15,7 +15,8 @@ Each claim goes through the same code as the API, against empty temporary tables
 | Majority baseline (always `approve`) | 50.0% | 50.0% | 50.0% | 50.0% |
 
 The test split was committed before the extractor was tuned, and run once afterwards.
-Predictions: [`predictions/test.csv`](../predictions/test.csv).
+It was run again after later reader changes to confirm nothing regressed (not to tune); the
+predictions did not change. Predictions: [`predictions/test.csv`](../predictions/test.csv).
 
 ## Errors before tuning (dev)
 34 claims were wrong on decision or rule.
@@ -58,7 +59,25 @@ month-first is possible and day-first falls outside the trip, skipping greeting 
 a bill that matches another in everything but the vendor. The test set was run again after these
 fixes; its results did not change.
 
-## LLM reader (measured once, then fixed)
+## Hand-written challenge bills
+A second team member wrote 23 bills in their own style without seeing the code
+([`data/challenge/`](../data/challenge/)). Labels follow [POLICY.md](../policy/POLICY.md).
+`docker compose run --rm tools python -m scripts.challenge data/challenge/batch_a.txt`
+
+| Batch | Bills | System, first run | System, final | Keyword baseline | Majority baseline |
+|---|---|---|---|---|---|
+| A (used to fix the reader) | 11 | 45.5% decision, 18.2% with rule | 100% | 27.3% | 36.4% |
+| B (run once after the fixes, not fixed on) | 12 | | **83.3%** | 33.3% | 58.3% |
+
+How batch B was used: its text was shared with the author in chat before the fixes were made, so
+it is not a fully blind test. The fixes used only batch A's layouts. The two misses are `Ride ID:`
+as a bill number and the date `2026/12/05`; both ask for more information and neither approves
+wrongly. The system never approved a bill wrongly on either batch.
+
+The 100% on batch A is not a result: the reader was fixed from those bills. A clean figure needs a
+new batch the author has not seen.
+
+## LLM reader (not proven; off by default)
 `openai/gpt-oss-20b` on Groq, `python -m scripts.compare_reader`. Right on decision and rule:
 
 | Bills | n | Patterns | Patterns + LLM | Wrongly approved with LLM |
@@ -71,9 +90,14 @@ One cause was found in the code: when a bill showed two different totals, the mo
 one. That is fixed and unit-tested, but **not re-measured**, because the free tier's daily request
 limit was used up. The other errors have not been diagnosed. The reader is therefore off by default.
 
+Second attempt on dev after the fix: 80 right with patterns alone, 78 with the model, none wrongly
+approved, but **67 of 80 model calls failed** (the same daily limit), so almost every claim was
+really read by patterns alone. Inconclusive. A fair measurement needs a paid tier or a local model.
+
 ## Where it is expected to fail
 Not measured; these follow from how the extractor works.
 - Totals with other labels (`To Pay`, `Balance Due`) or on a different line from the number.
+- Dates such as `2026/12/05`; bill numbers labelled `Ride ID`.
 - Category words outside the keyword lists.
 - An address or slogan on the first line being read as the vendor name.
 - A month-first date whose day-first reading is also inside the trip, or with no trip dates given.

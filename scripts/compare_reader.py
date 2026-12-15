@@ -30,14 +30,16 @@ def score(rows: list[dict], key: str | None) -> tuple[int, int]:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--sample", type=int, default=20)
-    n = ap.parse_args().sample
+    ap.add_argument("--dev-only", action="store_true", help="skip the changed-layout runs")
+    args = ap.parse_args()
+    n = args.sample
     key = os.environ.get("LLM_API_KEY")
     if not llm.model_name():
         raise SystemExit("set LLM_BASE_URL, LLM_API_KEY and LLM_MODEL")
 
     dev = load("dev")
     cases = [("dev, unchanged", dev)]
-    for name in SETS:
+    for name in [] if args.dev_only else SETS:
         changed = [{**r, "bill_text": CHANGES[name](r["bill_text"])} for r in dev
                    if CHANGES[name](r["bill_text"]) != r["bill_text"]]
         cases.append((name, random.Random(1).sample(changed, min(n, len(changed)))))

@@ -13,6 +13,7 @@ PowerShell: `$env:GIT_SHA = git rev-parse --short HEAD; docker compose up -d --b
 |---|---|
 | Tests | `docker compose run --rm tools python -m pytest -p no:cacheprovider` |
 | All checks (lint, tests, dev accuracy, stress) | `docker compose run --rm tools python -m scripts.harness` |
+| Hand-written bills | `docker compose run --rm tools python -m scripts.challenge data/challenge/batch_a.txt` |
 | Evaluate | `docker compose run --rm tools python -m scripts.evaluate --split dev` |
 | Query plans | `docker compose run --rm tools python -m scripts.query_plans` |
 | Logs | `docker compose logs -f app` |

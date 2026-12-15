@@ -6,8 +6,8 @@ accuracy on a sealed test set against a baseline. Code freeze 18:00.
 ## Next steps
 | # | Task | Done when |
 |---|---|---|
-| 1 | Diagnose and re-measure the LLM reader | It does not lower dev accuracy or approve wrongly; otherwise it stays off |
-| 2 | Hand-written challenge bills, one batch for fixing and one held back | Both scores reported |
+| 1 | Re-measure the LLM reader with enough quota (paid tier or a local model) | It does not lower dev accuracy or approve wrongly; otherwise it stays off |
+| 2 | A fresh batch C of hand-written bills the author has not seen | Clean final score reported |
 | 3 | Hand-check dev and test labels | Noted in DATA.md |
 | 4 | Kickoff rules and data-layer change | New claims added, re-evaluated |
 | 5 | AI_USAGE.md added, fresh-clone run | Final push before 18:00 |
@@ -36,7 +36,7 @@ If behind: drop the deployed URL. Never drop evaluation, query plans or docs.
 | CI workflow | Passing on GitHub |
 | Split committed before tuning | Done |
 | Extraction tuning on dev, sealed test predictions | Done |
-| Hand-written challenge bills, reported separately | Template and scoring script ready |
+| Hand-written challenge bills, reported separately | Done (batches A and B); batch C would make a clean score |
 | Kickoff rules and data-layer change | At kickoff |
 | README "who built what" | Done |
 | AI_USAGE.md | To add before submission |

@@ -28,6 +28,14 @@ SHA-256 of `data/test.jsonl`: `8c889e7ebe6964debeb25de17e3f8c2b86029ea9ed2e0320b
 Each scenario sets its label from `policy/POLICY.md`. The generator does not call the rule engine.
 The labels have not yet been reviewed by hand.
 
+## Hand-written challenge bills
+`data/challenge/batch_a.txt` (11 bills) and `batch_b.txt` (12 bills), written by a second team
+member who had not seen the code, using a template and the policy. Format:
+[template.txt](data/challenge/template.txt). Invented shops and numbers only. Labels were set by
+their author from the policy and spot-checked by me against it; no discrepancy was found.
+Batch A was used to fix the reader; batch B was run once afterwards. I read batch B before the
+fixes (see [evaluation](docs/evaluation.md)).
+
 ## Assumptions
 - Bills are plain text in English with INR amounts.
 - About 8% chance per field of a less common layout (for example `Amount Payable`, `10:15 PM`, `GST No`).

@@ -29,6 +29,17 @@ Decision accuracy. **100% does not mean it reads any bill**: dev and test come f
 generator, so they use the same layouts. Untuned, the system scored 65.0% on dev.
 Details in [evaluation](docs/evaluation.md).
 
+On bills written by hand by a second team member (23 bills, [data/challenge](data/challenge)):
+
+| Method | Batch A (used to fix the reader) | Batch B (run once, not fixed on) |
+|---|---|---|
+| System | 100% | **83.3%** |
+| Keyword baseline | 27.3% | 33.3% |
+| Majority baseline | 36.4% | 58.3% |
+
+Batch B is the closest figure to real use, but I read it before fixing, so it is not fully blind.
+No run approved a claim it should not have.
+
 Re-score the committed test predictions:
 ```bash
 docker compose run --rm tools python -m scripts.evaluate --split test --score-only
@@ -44,7 +55,8 @@ docker compose run --rm tools python -m scripts.evaluate --split test --score-on
 Set `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` in `.env` (any OpenAI-compatible API). The model
 only reads fields; it never decides. Its values must appear in the bill, and where it disagrees
 with the patterns the system asks. Without a key, or if a call fails, patterns are used alone.
-**Leave it off for now:** its one live run lowered dev accuracy ([evaluation](docs/evaluation.md)).
+**Leave it off for now:** its one complete live run lowered dev accuracy and the re-run was cut short by a rate limit
+([evaluation](docs/evaluation.md)).
 All results above are patterns only.
 
 ## Layout
@@ -89,4 +101,4 @@ Main limitation: accuracy on bills from outside our generator is unmeasured.
 
 ## Who built what
 - AllamKeerthana: pipeline, API and web form, database, policy, data, evaluation and docs.
-- Second member: hand-written challenge bills ([TASKS.md](TASKS.md)).
+- Dharaneesh448: hand-written challenge bills, `data/challenge/batch_a.txt` and `batch_b.txt`.
