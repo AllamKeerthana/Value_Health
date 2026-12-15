@@ -7,7 +7,7 @@ Plan and status: [ROADMAP.md](ROADMAP.md). Open work: [TASKS.md](TASKS.md).
 ## Run
 ```bash
 cp .env.example .env          # set a password in both places
-GIT_SHA=$(git rev-parse --short HEAD) docker compose up --build   # http://localhost:8000/docs
+GIT_SHA=$(git rev-parse --short HEAD) docker compose up --build   # web form: http://localhost:8000   API docs: /docs
 ```
 Then, in a second terminal (or add `-d` above):
 ```bash
@@ -75,7 +75,8 @@ PostgreSQL: the system needs a uniqueness guarantee, per-day sums and atomic aud
 | `uq_bills_identity` (unique, partial) | R2 duplicate check, with or without the vendor |
 | `ix_bills_emp_date` | R3 daily meal total |
 
-On 50,000 rows the R2 lookups go from 2.1 and 10.8 ms to under 0.1 ms, and R3 from 9.1 ms to 0.05 ms
+`bills` is partitioned by month, so each query reads one month. On 50,000 rows the indexes then
+take the three lookups from 0.3 to 0.7 ms down to 0.05 ms or less
 ([query plans](docs/query_plans.md)). Details: [data model](docs/data-model.md).
 
 ## Documentation

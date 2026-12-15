@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Expense Claim Checker</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 34rem; margin: 2rem auto; padding: 0 1rem; }
+    label { display: block; margin-top: .8rem; font-weight: 600; }
+    input, textarea { width: 100%; box-sizing: border-box; padding: .4rem; font: inherit; }
+    .row { display: flex; gap: 1rem; } .row label { flex: 1; }
+    .check input { width: auto; }
+    button { margin-top: 1rem; padding: .5rem 1.2rem; font: inherit; }
+    #result { margin-top: 1rem; white-space: pre-line; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>Expense Claim Checker</h1>
+  <form id="claim">
+    <div class="row">
+      <label>Employee ID <input name="employee_id" required></label>
+      <label>Trip purpose <input name="trip_purpose"></label>
+    </div>
+    <div class="row">
+      <label>Travel start <input type="date" name="travel_start"></label>
+      <label>Travel end <input type="date" name="travel_end"></label>
+    </div>
+    <label>Bill text <textarea name="bill_text" rows="9" required></textarea></label>
+    <div class="row">
+      <label>Hotel nights <input type="number" name="nights" min="1" value="1"></label>
+      <label class="check"><input type="checkbox" name="is_airport"> Airport trip</label>
+      <label class="check"><input type="checkbox" name="prior_approval"> Prior approval</label>
+    </div>
+    <button>Check claim</button>
+  </form>
+  <p id="result" role="status"></p>
+  <script>
+    const form = document.getElementById("claim");
+    const result = document.getElementById("result");
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const claim = {};
+      for (const [key, value] of new FormData(form)) if (value !== "") claim[key] = value;
+      claim.is_airport = form.is_airport.checked;
+      claim.prior_approval = form.prior_approval.checked;
+      result.textContent = "Checking...";
+      try {
+        const response = await fetch("/claims/decide", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(claim),
+        });
+        const body = await response.json();
+        // textContent only: nothing from the server or the bill is treated as HTML.
+        result.textContent = response.ok
+          ? `${body.decision.replaceAll("_", " ").toUpperCase()} (rule ${body.rule_no})\n${body.reason}`
+          : `Error ${response.status}: ${Array.isArray(body.detail) ? body.detail.map((d) => d.msg).join("; ") : body.detail}`;
+      } catch {
+        result.textContent = "Could not reach the server.";
+      }
+    });
+  </script>
+</body>
+</html>

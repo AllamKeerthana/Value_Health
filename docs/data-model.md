@@ -11,21 +11,26 @@ claims 1 --- 1    decisions
 - `bills`: only claims with all fields. `employee_id` is copied here so the daily total needs no join.
 - `decisions`: audit record with rule number, reason and time.
 
+## Partitioning
+`bills` is range-partitioned by month on `bill_date` (2025-01 to 2027-12, plus `bills_other`).
+Both frequent queries filter on `bill_date`, so the planner reads one partition; the
+[query plans](query_plans.md) show only `bills_2026_01` being scanned.
+
+What it costs:
+- Keys must include `bill_date`: the primary key is `(id, bill_date)` and `claim_id` is unique
+  per `(claim_id, bill_date)`.
+- A lookup by `employee_id` or `claim_id` without a date has to visit every partition.
+- Months after 2027-12 need new partitions.
+
+At 50,000 rows the indexes matter far more than the partitions. The partitions are there for
+growth: at 50 million rows each query still works on one month, and old months can be detached.
+
 ## Indexes
-| Index | Columns | Query | Measured on 50,000 rows |
+| Index | Columns | Query | Without, then with (50,000 rows) |
 |---|---|---|---|
-| `uq_bills_identity` (unique, `WHERE status <> 'needs_more_info'`) | bill_no, bill_date, amount, vendor | R2 same bill | 2.08 ms to 0.05 ms |
-| (same index) | | R2 same bill, other vendor | 10.78 ms to 0.04 ms |
-| `ix_bills_emp_date` | employee_id, bill_date | R3 | 9.12 ms to 0.05 ms |
+| `uq_bills_identity` (unique, `WHERE status <> 'needs_more_info'`) | bill_no, bill_date, amount, vendor | R2 same bill | 0.41 ms, 0.02 ms |
+| (same index) | | R2 same bill, other vendor | 0.34 ms, 0.05 ms |
+| `ix_bills_emp_date` | employee_id, bill_date | R3 | 0.69 ms, 0.03 ms |
 
-`vendor` is last so that one index serves both R2 lookups.
-
-Full plans: [query_plans.md](query_plans.md). Timings are from one laptop run.
-Primary keys and `UNIQUE (claim_id)` are constraints; no query above depends on them.
-
-## Partitioning at 50 million rows (design only, not implemented)
-Range-partition `bills` by month on `bill_date`.
-- Faster: R2 and R3 both filter on `bill_date`, so only one partition is read. Old months can be detached.
-- Slower: lookups by `employee_id` or `claim_id` alone would touch every partition.
-- Cost: unique constraints must include `bill_date`. `uq_bills_identity` already does;
-  the primary key and `UNIQUE (claim_id)` would have to change.
+"Without" already benefits from partition pruning: it scans one month, not the whole table.
+`vendor` is last so that one index serves both R2 lookups. Timings are from one laptop run.

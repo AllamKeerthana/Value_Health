@@ -1,9 +1,11 @@
 import logging
 import os
 import subprocess
+from pathlib import Path
 
 import psycopg
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from app import db, llm, rules, service
@@ -27,6 +29,11 @@ def _commit_sha() -> str:
 
 class BillText(BaseModel):
     text: str = Field(min_length=1, max_length=20_000, pattern=r"\S")
+
+
+@app.get("/", include_in_schema=False)
+def web_form():
+    return FileResponse(Path(__file__).parent / "static" / "index.html")
 
 
 @app.get("/health")
