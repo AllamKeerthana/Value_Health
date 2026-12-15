@@ -25,4 +25,5 @@ PowerShell: `$env:GIT_SHA = git rev-parse --short HEAD; docker compose up -d --b
 | `port is already allocated` | Set `DB_PORT` in `.env`, or stop whatever uses port 8000 |
 | 503 from `/claims/decide` | Database is down: `docker compose ps`, then the logs |
 | Column or table errors after a schema change | The schema loads only into an empty volume: reset |
+| `second reader unavailable` in logs | LLM call failed; check key, URL and model. Patterns were used |
 | `/version` shows `unknown` | `GIT_SHA` was not set when starting |

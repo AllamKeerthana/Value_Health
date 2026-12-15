@@ -5,7 +5,7 @@ Interactive OpenAPI docs: `/docs`.
 | Method and path | Body | Returns |
 |---|---|---|
 | `GET /health` | | `{"status": "ok"}` (does not check the database) |
-| `GET /version` | | `{"commit", "model"}` |
+| `GET /version` | | `{"commit", "model"}`; the LLM name is appended when configured |
 | `POST /extract` | `{"text": "..."}` | fields found in the bill text |
 | `POST /claims/decide` | claim | `{"decision", "rule_no", "reason"}`; stores the claim |
 

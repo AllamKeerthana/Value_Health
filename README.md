@@ -35,17 +35,23 @@ docker compose run --rm tools python -m scripts.evaluate --split test --score-on
 ```
 
 ## Approach
-1. **Extract** bill fields with regex. A missing or ambiguous field is left empty, never guessed.
+1. **Extract** bill fields with patterns, optionally cross-checked by an LLM. A missing, ambiguous
+   or disputed field is left empty, never guessed.
 2. **Decide** with deterministic rules. Cross-claim rules (R2, R3) are answered by SQL.
 3. **Record** claim, bill and decision in one transaction.
 
-No LLM is used yet. See the roadmap for the extraction fallback.
+### Optional LLM reader
+Set `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` in `.env` (any OpenAI-compatible API). The model
+only reads fields; it never decides. Its values must appear in the bill, and where it disagrees
+with the patterns the system asks. Without a key, or if a call fails, patterns are used alone.
+**Its effect on accuracy has not been measured with a live model**; all results above are patterns only.
 
 ## Layout
 | Path | Role |
 |---|---|
 | `policy/` | `POLICY.md` (wording), `policy.yaml` (limits) |
-| `app/extract.py` | Bill text to fields |
+| `app/extract.py` | Bill text to fields (patterns) |
+| `app/llm.py` | Optional second reader and the agree-or-ask rule |
 | `app/rules.py` | Rule checks, no DB |
 | `app/db.py` | All SQL, parameterised |
 | `app/service.py` | One claim end to end, one transaction |
@@ -79,4 +85,4 @@ On 50,000 rows the R2 lookups go from 2.1 and 10.8 ms to under 0.1 ms, and R3 fr
 Main limitation: accuracy on bills from outside our generator is unmeasured.
 
 ## Who built what
-To be filled in from the commit history.
+Solo entry: AllamKeerthana, all parts.

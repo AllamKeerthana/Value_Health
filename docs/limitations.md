@@ -10,6 +10,8 @@
 - A rejected bill cannot be resubmitted (R2), even to correct a wrong form field.
 - Airport flag, nights and prior approval are taken from the form on trust. No authentication.
 - Grade and travel dates are stored but no rule uses them.
-- No LLM and no policy retrieval.
+- The LLM reader is tested with simulated replies only; not yet measured with a live model.
+- With the LLM on, bill text is sent to the provider. Use synthetic bills only.
+- No policy retrieval.
 - Synthetic data only; see [DATA.md](../DATA.md).
 - No deployed URL.

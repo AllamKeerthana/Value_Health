@@ -6,8 +6,8 @@ import psycopg
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
-from app import db, rules, service
-from app.extract import extract_fields
+from app import db, llm, rules, service
+from app.extract import read_bill
 from app.models import Claim, Decision
 
 app = FastAPI(title="Expense Claim Checker", version="0.1.0")
@@ -36,12 +36,15 @@ def health():
 
 @app.get("/version")
 def version():
-    return {"commit": _commit_sha(), "model": os.getenv("MODEL_VERSION", "rules-v1")}
+    model = os.getenv("MODEL_VERSION", "rules-v1")
+    if llm.model_name():
+        model += f"+{llm.model_name()}"
+    return {"commit": _commit_sha(), "model": model}
 
 
 @app.post("/extract")
 def extract(payload: BillText):
-    return extract_fields(payload.text)
+    return read_bill(payload.text)
 
 
 @app.post("/claims/decide", response_model=Decision)

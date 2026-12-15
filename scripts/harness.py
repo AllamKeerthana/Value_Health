@@ -7,6 +7,7 @@ value wrongly or approve a bill it should not.
 Stress report: dev bills rewritten in layouts the reader was not built for. It shows how the
 system fails beyond those two gates; it is not an accuracy score, and never touches the test set.
 """
+import os
 import re
 import subprocess
 import sys
@@ -54,6 +55,7 @@ def outcomes(rows: list[dict], change) -> dict:
 
 
 def main() -> None:
+    os.environ.pop("LLM_API_KEY", None)  # repeatable, and no API quota used
     failed = []
     for name, cmd in (("lint", ["ruff", "check", "--no-cache", "."]),
                       ("tests", ["pytest", "-q", "-p", "no:cacheprovider", "-p", "no:warnings"])):

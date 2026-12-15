@@ -3,6 +3,7 @@ so rule R1 asks for it instead of the system guessing."""
 import re
 from datetime import date, datetime
 
+from app import llm
 from app.models import MAX_AMOUNT, Claim
 
 _PATTERNS = {
@@ -101,10 +102,17 @@ def extract_fields(text: str, travel: tuple[date, date] | None = None) -> dict:
     return out
 
 
+def read_bill(text: str, travel: tuple[date, date] | None = None) -> dict:
+    """Patterns, cross-checked by the second reader when one is configured."""
+    fields = extract_fields(text, travel)
+    model = llm.read(text)
+    return llm.reconcile(fields, model, text, travel) if model else fields
+
+
 def fill_from_text(claim: Claim) -> Claim:
     """Fill empty claim fields from the bill text. Values typed on the form win."""
     if not claim.bill_text:
         return claim
     typed = claim.model_dump(exclude_unset=True, exclude_none=True)
     travel = (claim.travel_start, claim.travel_end) if claim.travel_start and claim.travel_end else None
-    return Claim.model_validate({**extract_fields(claim.bill_text, travel), **typed})
+    return Claim.model_validate({**read_bill(claim.bill_text, travel), **typed})

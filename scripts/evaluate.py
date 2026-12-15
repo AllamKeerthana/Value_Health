@@ -12,7 +12,7 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from app import db, rules, service
+from app import db, llm, rules, service
 from app.models import Claim
 
 Result = tuple[str, str]  # decision, rule number
@@ -80,6 +80,9 @@ def main() -> None:
             w.writerow(["claim_id", "decision", "rule_no"])
             w.writerows([r["id"], *p] for r, p in zip(rows, preds))
 
+    if not args.score_only:
+        reader = f"patterns + {llm.model_name()}, {llm.failures} failed calls" if llm.model_name() else "patterns only"
+        print(f"reader: {reader}")
     print(f"{args.split}: {len(rows)} claims\n{'method':<18}{'decision':>10}{'+ rule':>10}")
     for name, result in (("system", preds), ("keyword baseline", keyword_baseline(rows)),
                          ("majority baseline", majority_baseline(rows))):
