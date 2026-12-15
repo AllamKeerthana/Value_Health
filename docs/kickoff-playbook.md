@@ -1,7 +1,7 @@
-# Kickoff playbook (practice run, branch `practice-kickoff`, not on main)
+# Kickoff playbook
 
-Rehearsed with two invented rules: R8 (weekend bill needs a manager note) and R9 (monthly cap per
-employee). Result: dev, test and the new kickoff claims 100%; 49 tests and the harness pass.
+How the kickoff changes were made: R8 (weekend bill needs a manager note) and R9 (monthly cap per
+employee). Steps for the next rule or field are below.
 
 ## Steps for a new rule
 1. `policy/policy.yaml`: add the rule and its numbers. `policy/POLICY.md`: add the table row.

@@ -87,6 +87,7 @@ Pickup Time: 21:45
 Total Fare: Rs. 300
 
 === B08-hotel-approved
+manager_note: Weekend, approved by manager
 expected: approve OK
 purpose: annual business summit
 employee: C17

@@ -62,7 +62,7 @@ All results above are patterns only.
 ## Layout
 | Path | Role |
 |---|---|
-| `policy/` | `POLICY.md` (wording), `policy.yaml` (limits) |
+| `policy/` | `POLICY.md` (wording), `policy.yaml` (limits); rules R1 to R9 |
 | `app/extract.py` | Bill text to fields (patterns) |
 | `app/llm.py` | Optional second reader and the agree-or-ask rule |
 | `app/rules.py` | Rule checks, no DB |
@@ -89,7 +89,7 @@ PostgreSQL: the system needs a uniqueness guarantee, per-day sums and atomic aud
 | `ix_bills_emp_date` | R3 daily meal total |
 
 `bills` is partitioned by month, so each query reads one month. On 50,000 rows the indexes then
-take the three lookups from 0.3 to 0.7 ms down to 0.05 ms or less
+take the lookups from 0.5 to 0.7 ms down to under 0.1 ms
 ([query plans](docs/query_plans.md)). Details: [data model](docs/data-model.md).
 
 ## Documentation

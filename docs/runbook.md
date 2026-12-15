@@ -20,6 +20,9 @@ PowerShell: `$env:GIT_SHA = git rev-parse --short HEAD; docker compose up -d --b
 | Audit a claim | `docker compose exec db psql -U claims -d claims -c "select * from decisions where claim_id = 1"` |
 | Reset (deletes data) | `docker compose down -v` |
 
+## Changing the schema on a database that has data
+Apply `db/migrations/*.sql` in order: `docker compose exec -T db psql -U claims -d claims < db/migrations/001_manager_note.sql`
+
 ## Problems
 | Symptom | Cause and fix |
 |---|---|

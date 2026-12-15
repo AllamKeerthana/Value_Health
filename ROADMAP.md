@@ -37,7 +37,7 @@ If behind: drop the deployed URL. Never drop evaluation, query plans or docs.
 | Split committed before tuning | Done |
 | Extraction tuning on dev, sealed test predictions | Done |
 | Hand-written challenge bills, reported separately | Done (batches A and B); batch C would make a clean score |
-| Kickoff rules and data-layer change | At kickoff |
+| Kickoff rules (R8, R9) and data-layer change (`manager_note`) | Done |
 | README "who built what" | Done |
 | AI_USAGE.md | To add before submission |
 | Stretch: partitioning, web form | Built |

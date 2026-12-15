@@ -56,6 +56,7 @@ Dinner: 350
 Amount Due: Rs. 350
 
 === A05-meal-first
+manager_note: Weekend, approved by manager
 expected: approve OK
 purpose: project discussion
 employee: C04
@@ -67,6 +68,7 @@ Lunch charges: Rs. 500
 Net amount: 500
 
 === A06-meal-exceeds-limit
+manager_note: Weekend, approved by manager
 expected: reject R3
 purpose: project discussion
 employee: C04

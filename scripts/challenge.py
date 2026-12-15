@@ -8,7 +8,7 @@ from pathlib import Path
 from scripts.evaluate import accuracy, keyword_baseline, majority_baseline, run_system
 
 SUBMITTED = "2026-12-10"
-KEYS = {"expected", "purpose", "employee", "airport_trip", "nights", "prior_approval"}
+KEYS = {"expected", "purpose", "employee", "airport_trip", "nights", "prior_approval", "manager_note"}
 
 
 def parse(text: str) -> list[dict]:
@@ -27,7 +27,8 @@ def parse(text: str) -> list[dict]:
         form = dict(employee_id=fields.get("employee") or name, trip_purpose=fields.get("purpose", ""),
                     submitted_on=SUBMITTED, nights=int(fields.get("nights") or 1),
                     is_airport=fields.get("airport_trip") == "yes",
-                    prior_approval=fields.get("prior_approval") == "yes")
+                    prior_approval=fields.get("prior_approval") == "yes",
+                    manager_note=fields.get("manager_note") or None)
         rows.append(dict(id=name, form=form, bill_text=bill.strip(),
                          expected={"decision": expected[0], "rule_no": expected[1]}))
     return rows

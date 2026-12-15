@@ -8,6 +8,7 @@
 #   airport_trip   yes / no   (cabs)
 #   nights         a number   (hotels)
 #   prior_approval yes / no   (hotels)
+#   manager_note   any text   (needed when the bill is dated on a weekend, rule R8)
 # Claims are submitted on 2026-12-10, so date normal bills between 2026-11-15 and 2026-12-09.
 # For duplicates and the daily cap, put the earlier claim first.
 

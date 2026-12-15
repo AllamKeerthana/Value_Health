@@ -59,6 +59,11 @@ month-first is possible and day-first falls outside the trip, skipping greeting 
 a bill that matches another in everything but the vendor. The test set was run again after these
 fixes; its results did not change.
 
+## Kickoff rules R8 and R9
+After adding the rules, the older claims were relabelled with manager notes (see [DATA.md](../DATA.md)).
+Results: dev 100%, test 100%, kickoff claims (27) 100%. The kickoff claims were written for these
+rules by the same author, so they confirm the rules work and are not an independent score.
+
 ## Hand-written challenge bills
 A second team member wrote 23 bills in their own style without seeing the code
 ([`data/challenge/`](../data/challenge/)). Labels follow [POLICY.md](../policy/POLICY.md).

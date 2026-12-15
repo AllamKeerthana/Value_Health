@@ -28,6 +28,13 @@ SHA-256 of `data/test.jsonl`: `8c889e7ebe6964debeb25de17e3f8c2b86029ea9ed2e0320b
 Each scenario sets its label from `policy/POLICY.md`. The generator does not call the rule engine.
 The labels have not yet been reviewed by hand.
 
+## Kickoff claims and the weekend rule
+`data/kickoff.jsonl` (27 claims, `scripts/generate_kickoff.py`, seed 31) exercises R8 and R9 and does
+not change the seeded generator. R8 changed the expected outcome of weekend claims in the older sets,
+so `scripts/add_weekend_notes.py` added a manager note to 27 dev and 8 test claims dated on a weekend.
+Bill text and expected labels were not touched; this follows a policy change and is not tuning. Three
+hand-written bills (A05, A06, B08) fell on weekends and got a `manager_note` line the same way.
+
 ## Hand-written challenge bills
 `data/challenge/batch_a.txt` (11 bills) and `batch_b.txt` (12 bills), written by a second team
 member who had not seen the code, using a template and the policy. Format:
