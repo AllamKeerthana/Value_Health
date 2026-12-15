@@ -1,0 +1,36 @@
+# Hand-made challenge bills. Copy this file to batch_a.txt or batch_b.txt and replace the examples.
+# Invented shops, people and numbers only. Lines starting with # are ignored above the --- line.
+#
+# Each bill: a "=== name" line, the form lines, a "---" line, then the bill text exactly as written.
+#   expected       REQUIRED  decision and rule from policy/POLICY.md, e.g.  reject R3
+#   purpose        leave empty to test a missing trip purpose
+#   employee       same value = same person (needed for daily meal cap and duplicate tests)
+#   airport_trip   yes / no   (cabs)
+#   nights         a number   (hotels)
+#   prior_approval yes / no   (hotels)
+# Claims are submitted on 2026-12-10, so date normal bills between 2026-11-15 and 2026-12-09.
+# For duplicates and the daily cap, put the earlier claim first.
+
+=== example-1
+expected: approve OK
+purpose: client visit
+employee: C01
+---
+Green Fork Eatery
+Lunch thali x1
+Receipt No: GF-2231
+Date: 02/12/2026
+To Pay: 340.00
+
+=== example-2
+expected: reject R4
+purpose: vendor audit
+employee: C02
+airport_trip: no
+---
+Vendor: QuickWheels
+Cab receipt
+Bill No: QW-881
+Date: 03/12/2026
+Time: 14:20
+Total: 260

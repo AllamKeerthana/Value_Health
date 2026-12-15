@@ -1,0 +1,82 @@
+# Expense Claim Checker (Track A)
+
+Reads an expense bill, checks it against a [numbered policy](policy/POLICY.md) and returns
+`approve | reject | needs_more_info` with the rule number and a one-line reason.
+Plan and status: [ROADMAP.md](ROADMAP.md).
+
+## Run
+```bash
+cp .env.example .env          # set a password in both places
+GIT_SHA=$(git rev-parse --short HEAD) docker compose up --build   # http://localhost:8000/docs
+```
+Then, in a second terminal (or add `-d` above):
+```bash
+docker compose run --rm tools python -m scripts.load_history                    # 50,000 past claims
+docker compose run --rm tools python -m pytest -p no:cacheprovider              # tests
+docker compose run --rm tools python -m scripts.evaluate --split dev --errors   # accuracy
+```
+The schema loads only into an empty database. After editing `db/schema.sql`, run
+`docker compose down -v` (deletes local data) and start again. More in the [runbook](docs/runbook.md).
+
+## Results
+| Method | Dev (80) | Test (40) |
+|---|---|---|
+| System | 100% | 100% |
+| Keyword baseline | 40.0% | 37.5% |
+| Majority baseline | 50.0% | 50.0% |
+
+Decision accuracy. **100% does not mean it reads any bill**: dev and test come from our own
+generator, so they use the same layouts. Untuned, the system scored 65.0% on dev.
+Details in [evaluation](docs/evaluation.md).
+
+Re-score the committed test predictions:
+```bash
+docker compose run --rm tools python -m scripts.evaluate --split test --score-only
+```
+
+## Approach
+1. **Extract** bill fields with regex. A missing or ambiguous field is left empty, never guessed.
+2. **Decide** with deterministic rules. Cross-claim rules (R2, R3) are answered by SQL.
+3. **Record** claim, bill and decision in one transaction.
+
+No LLM is used yet. See the roadmap for the extraction fallback.
+
+## Layout
+| Path | Role |
+|---|---|
+| `policy/` | `POLICY.md` (wording), `policy.yaml` (limits) |
+| `app/extract.py` | Bill text to fields |
+| `app/rules.py` | Rule checks, no DB |
+| `app/db.py` | All SQL, parameterised |
+| `app/service.py` | One claim end to end, one transaction |
+| `app/main.py` | `/health`, `/version`, `/extract`, `/claims/decide` |
+| `db/schema.sql` | Tables, constraints, indexes |
+| `scripts/` | Data generator, split, history loader, evaluation, query plans |
+| `tests/` | Rules, extraction, API smoke, database behaviour |
+
+## Data model
+PostgreSQL: the system needs a uniqueness guarantee, per-day sums and atomic audit writes.
+
+| Table | Holds |
+|---|---|
+| `claims` | What was submitted, with the raw form as JSONB. Incomplete claims are kept. |
+| `bills` | Complete bills only. |
+| `decisions` | One audit row per claim: decision, rule, reason, time. |
+
+| Index | Query it serves |
+|---|---|
+| `uq_bills_identity` (unique, partial) | R2 duplicate check |
+| `ix_bills_emp_date` | R3 daily meal total |
+
+On 50,000 rows R2 goes from 1.91 ms to 0.05 ms and R3 from 9.42 ms to 0.08 ms
+([query plans](docs/query_plans.md)). Details: [data model](docs/data-model.md).
+
+## Documentation
+[Architecture](docs/architecture.md) · [Data model](docs/data-model.md) · [API](docs/api.md) ·
+[Evaluation](docs/evaluation.md) · [Runbook](docs/runbook.md) · [Limitations](docs/limitations.md) ·
+[DATA.md](DATA.md)
+
+Main limitation: accuracy on bills from outside our generator is unmeasured.
+
+## Who built what
+To be filled in from the commit history.

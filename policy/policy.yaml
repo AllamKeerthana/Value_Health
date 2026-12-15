@@ -1,0 +1,10 @@
+# Single source of truth for rule parameters. Rule logic lives in app/rules.py.
+# Adding a rule = add an entry here + one function in app/rules.py.
+rules:
+  R1: {text: "Claim must have vendor, bill number, date, amount, category and trip purpose."}
+  R2: {text: "A bill (same vendor, bill number, date, amount) can be claimed only once."}
+  R3: {text: "Meals are capped per employee per day.", daily_cap: 800}
+  R4: {text: "Cabs are reimbursed only at/after 21:00 or for airport trips.", after_hour: 21}
+  R5: {text: "Hotels above the nightly limit need prior approval.", nightly_limit: 4000}
+  R6: {text: "Bills above the threshold need a valid 15-character GST number.", gst_threshold: 500}
+  R7: {text: "Claims must be submitted within the allowed number of days of the bill date.", max_age_days: 30}

@@ -1,0 +1,94 @@
+"""Bill text -> bill fields. A field that is missing or ambiguous is left out,
+so rule R1 asks for it instead of the system guessing."""
+import re
+from datetime import datetime
+
+from app.models import MAX_AMOUNT, Claim
+
+_PATTERNS = {
+    "vendor": r"(?im)^\s*(?:vendor|restaurant|hotel|merchant)\s*[:\-]\s*(.+)$",
+    # The number must contain a digit, so "Cab receipt" + next line is not read as one.
+    "bill_no": (r"(?i)\b(?:(?:bill|invoice)\s*(?:no\b\.?|number\b|#)|receipt\s*(?:no\b\.?|number\b|#|:)|"
+                r"ref\b\.?(?:\s*no\b\.?)?)[ \t]*[:\-#]?[ \t]*((?=[A-Z0-9\-/]*\d)[A-Z0-9\-/]+)"),
+    "gst_no": r"(?i)\bGST(?:IN)?\b\s*(?:no\b\.?|reg\b\.?)?\s*[:\-]?\s*([0-9A-Z]{15})\b",
+    "bill_date": (r"(?i)\bdate\b\s*[:\-]?\s*"
+                  r"(\d{4}-\d{2}-\d{2}|\d{1,2}[/\-]\d{1,2}[/\-]\d{4}|\d{1,2} [a-z]{3,9} \d{4})"),
+    "bill_time": r"(?i)\btime\b\s*[:\-]?\s*(\d{1,2}[:.]\d{2}(?:\s*[ap]\.?m\b\.?)?)",
+}
+_DATE_FORMATS = ("%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y", "%d %b %Y", "%d %B %Y")  # day before month
+_TIME_FORMATS = ("%H:%M", "%I:%M%p")
+# Line-anchored so "Sub Total" and "Tax Total" are not read as the bill total.
+_TOTAL = (r"(?im)^\s*(?:grand\s+total|net\s+total|total\s+amount|total|amount\s+payable)\s*[:\-]?\s*"
+          r"(?:rs\.?|inr|₹)?\s*([\d,]+(?:\.\d{1,2})?)\s*(?:/-)?\s*$")
+_CATEGORIES = {
+    "meal": r"restaurant|cafe|kitchen|dhaba|food|dine|lunch|dinner|breakfast|meal|coffee|dosa|thali",
+    "cab": r"cab|taxi|ride|drop|pickup",
+    "hotel": r"hotel|lodge|lodging|room|stay|nights?|inn|residency",
+    "train": r"train|rail|railway|berth|pnr",
+}
+
+
+def _parse(raw: str, formats: tuple[str, ...]) -> datetime | None:
+    for fmt in formats:
+        try:
+            return datetime.strptime(raw, fmt)
+        except ValueError:
+            pass
+    return None  # impossible value such as 31/02 or 13:00 PM
+
+
+def _unlabelled_vendor(text: str) -> str | None:
+    """A first line with no label, number or document word is taken as the vendor's name."""
+    first = next((line.strip(" *=-\t") for line in text.splitlines() if line.strip()), "")
+    if first and not re.search(r"(?i):|\d|\b(?:receipt|invoice|bill|ticket|total)\b", first):
+        return first
+    return None
+
+
+def _category(text: str, vendor: str | None) -> str | None:
+    """Read the bill body first; fall back to the vendor's name ("Hotel X" may sell lunch)."""
+    body = text.replace(vendor, " ") if vendor else text
+    for part in (body, vendor or ""):
+        found = [c for c, words in _CATEGORIES.items() if re.search(rf"(?i)\b(?:{words})\b", part)]
+        if found:
+            return found[0] if len(found) == 1 else None
+    return None
+
+
+def extract_fields(text: str) -> dict:
+    out: dict = {}
+    for field, pattern in _PATTERNS.items():
+        m = re.search(pattern, text)
+        if m:
+            out[field] = m.group(1).strip()
+
+    vendor = out.get("vendor") or _unlabelled_vendor(text)
+    if vendor:
+        out["vendor"] = vendor
+    category = _category(text, vendor)
+    if category:
+        out["category"] = category
+
+    totals = {float(t.replace(",", "")) for t in re.findall(_TOTAL, text) if t.strip(",")}
+    if len(totals) == 1 and 0 < min(totals) < MAX_AMOUNT:  # conflicting totals are "unclear"
+        out["amount"] = totals.pop()
+
+    if "bill_date" in out:
+        day = _parse(out.pop("bill_date"), _DATE_FORMATS)
+        if day:
+            out["bill_date"] = day.date().isoformat()
+    if "bill_time" in out:
+        raw = out.pop("bill_time").upper().replace(" ", "")
+        raw = raw.replace("A.M", "AM").replace("P.M", "PM").rstrip(".").replace(".", ":")
+        clock = _parse(raw, _TIME_FORMATS)
+        if clock:
+            out["bill_time"] = clock.strftime("%H:%M")
+    return out
+
+
+def fill_from_text(claim: Claim) -> Claim:
+    """Fill empty claim fields from the bill text. Values typed on the form win."""
+    if not claim.bill_text:
+        return claim
+    typed = claim.model_dump(exclude_unset=True, exclude_none=True)
+    return Claim.model_validate({**extract_fields(claim.bill_text), **typed})
