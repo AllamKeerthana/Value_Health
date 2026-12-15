@@ -31,7 +31,8 @@ def decide_claim(conn, claim: Claim, policy: dict) -> Decision:
                     reason=f"Possible duplicate of claim {lookalike}: same bill number, date and amount.")
                 db.insert_bill(conn, claim_id, claim, decision.decision)
             else:
-                decision = rules.evaluate(claim, policy, db.approved_meal_total(conn, claim))
+                decision = rules.evaluate(claim, policy, db.approved_meal_total(conn, claim),
+                                          db.approved_month_total(conn, claim))
                 if not db.insert_bill(conn, claim_id, claim, decision.decision):
                     decision = _duplicate(None)  # another request inserted it first
 

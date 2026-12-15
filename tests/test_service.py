@@ -65,3 +65,20 @@ def test_every_claim_gets_one_audit_row(conn):
         "SELECT d.rule_no FROM decisions d JOIN claims c ON c.id = d.claim_id WHERE c.employee_id = %s", (emp,)
     ).fetchall()
     assert rows == [("R1",)]
+
+
+def test_monthly_cap_is_summed_in_sql_per_employee_and_month(conn):
+    emp = uuid.uuid4().hex
+    train = dict(category="train", gst_no="29ABCDE1234F1Z5")
+    assert run(conn, claim(emp, amount=9900, **train)) == "OK"
+    assert run(conn, claim(emp, amount=9900, **train)) == "OK"
+    assert run(conn, claim(emp, amount=6000, **train)) == "R9"
+    assert run(conn, claim(emp, amount=6000, bill_date=date(2025, 12, 31), **train)) == "OK"  # other month
+    assert run(conn, claim(uuid.uuid4().hex, amount=6000, **train)) == "OK"  # other employee
+
+
+def test_manager_note_is_stored(conn):
+    emp = uuid.uuid4().hex
+    assert run(conn, claim(emp, bill_date=date(2026, 1, 17), manager_note="ok by R. Menon")) == "OK"
+    note = conn.execute("SELECT manager_note FROM claims WHERE employee_id = %s", (emp,)).fetchone()[0]
+    assert note == "ok by R. Menon"

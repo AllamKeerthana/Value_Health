@@ -11,21 +11,21 @@ SELECT claim_id FROM bills WHERE vendor = %s AND bill_no = %s AND bill_date = %s
 
 Without `uq_bills_identity`:
 ```
-Seq Scan on bills_2026_01 bills  (cost=0.00..105.81 rows=1 width=8) (actual time=0.403..0.403 rows=1 loops=1)
+Seq Scan on bills_2026_01 bills  (cost=0.00..105.81 rows=1 width=8) (actual time=0.313..0.313 rows=1 loops=1)
   Filter: ((status <> 'needs_more_info'::text) AND (vendor = 'MEAL VENDOR 29'::text) AND (bill_no = 'HIS-49994'::text) AND (bill_date = '2026-01-03'::date) AND (amount = 164.00))
   Rows Removed by Filter: 2924
   Buffers: shared hit=40
-Planning Time: 0.150 ms
-Execution Time: 0.411 ms
+Planning Time: 0.100 ms
+Execution Time: 0.318 ms
 ```
 
 With `uq_bills_identity`:
 ```
-Index Scan using bills_2026_01_bill_no_bill_date_amount_vendor_idx on bills_2026_01 bills  (cost=0.28..8.30 rows=1 width=8) (actual time=0.014..0.015 rows=1 loops=1)
+Index Scan using bills_2026_01_bill_no_bill_date_amount_vendor_idx on bills_2026_01 bills  (cost=0.28..8.30 rows=1 width=8) (actual time=0.012..0.013 rows=1 loops=1)
   Index Cond: ((bill_no = 'HIS-49994'::text) AND (bill_date = '2026-01-03'::date) AND (amount = 164.00) AND (vendor = 'MEAL VENDOR 29'::text))
   Buffers: shared hit=3
-Planning Time: 0.135 ms
-Execution Time: 0.022 ms
+Planning Time: 0.116 ms
+Execution Time: 0.018 ms
 ```
 
 ## R2 same bill, other vendor
@@ -36,25 +36,59 @@ SELECT claim_id FROM bills WHERE bill_no = %s AND bill_date = %s AND amount = %s
 
 Without `uq_bills_identity`:
 ```
-Limit  (cost=0.00..98.50 rows=1 width=8) (actual time=0.332..0.332 rows=1 loops=1)
+Limit  (cost=0.00..98.50 rows=1 width=8) (actual time=0.293..0.293 rows=1 loops=1)
   Buffers: shared hit=40
-  ->  Seq Scan on bills_2026_01 bills  (cost=0.00..98.50 rows=1 width=8) (actual time=0.331..0.331 rows=1 loops=1)
+  ->  Seq Scan on bills_2026_01 bills  (cost=0.00..98.50 rows=1 width=8) (actual time=0.292..0.292 rows=1 loops=1)
         Filter: ((status <> 'needs_more_info'::text) AND (bill_no = 'HIS-49994'::text) AND (bill_date = '2026-01-03'::date) AND (amount = 164.00))
         Rows Removed by Filter: 2924
         Buffers: shared hit=40
-Planning Time: 0.098 ms
-Execution Time: 0.339 ms
+Planning Time: 0.085 ms
+Execution Time: 0.299 ms
 ```
 
 With `uq_bills_identity`:
 ```
-Limit  (cost=0.28..8.30 rows=1 width=8) (actual time=0.028..0.029 rows=1 loops=1)
+Limit  (cost=0.28..8.30 rows=1 width=8) (actual time=0.012..0.012 rows=1 loops=1)
   Buffers: shared hit=3
-  ->  Index Scan using bills_2026_01_bill_no_bill_date_amount_vendor_idx on bills_2026_01 bills  (cost=0.28..8.30 rows=1 width=8) (actual time=0.026..0.027 rows=1 loops=1)
+  ->  Index Scan using bills_2026_01_bill_no_bill_date_amount_vendor_idx on bills_2026_01 bills  (cost=0.28..8.30 rows=1 width=8) (actual time=0.011..0.011 rows=1 loops=1)
         Index Cond: ((bill_no = 'HIS-49994'::text) AND (bill_date = '2026-01-03'::date) AND (amount = 164.00))
         Buffers: shared hit=3
-Planning Time: 0.278 ms
-Execution Time: 0.045 ms
+Planning Time: 0.122 ms
+Execution Time: 0.019 ms
+```
+
+## R9 monthly total (new at kickoff)
+
+```sql
+SELECT COALESCE(SUM(amount), 0) FROM bills WHERE employee_id = %s AND bill_date >= %s AND bill_date < %s AND status = 'approve'
+```
+
+Without `ix_bills_emp_date`:
+```
+Aggregate  (cost=98.52..98.53 rows=1 width=32) (actual time=0.291..0.291 rows=1 loops=1)
+  Buffers: shared hit=40
+  ->  Seq Scan on bills_2026_01 bills  (cost=0.00..98.50 rows=6 width=5) (actual time=0.115..0.287 rows=7 loops=1)
+        Filter: ((bill_date >= '2026-01-01'::date) AND (bill_date < '2026-02-01'::date) AND (employee_id = 'H0199'::text) AND (status = 'approve'::text))
+        Rows Removed by Filter: 2918
+        Buffers: shared hit=40
+Planning Time: 0.101 ms
+Execution Time: 0.347 ms
+```
+
+With `ix_bills_emp_date`:
+```
+Aggregate  (cost=23.74..23.75 rows=1 width=32) (actual time=0.023..0.024 rows=1 loops=1)
+  Buffers: shared hit=9
+  ->  Bitmap Heap Scan on bills_2026_01 bills  (cost=4.37..23.72 rows=6 width=5) (actual time=0.014..0.019 rows=7 loops=1)
+        Recheck Cond: ((employee_id = 'H0199'::text) AND (bill_date >= '2026-01-01'::date) AND (bill_date < '2026-02-01'::date))
+        Filter: (status = 'approve'::text)
+        Heap Blocks: exact=7
+        Buffers: shared hit=9
+        ->  Bitmap Index Scan on bills_2026_01_employee_id_bill_date_idx  (cost=0.00..4.37 rows=7 width=0) (actual time=0.010..0.010 rows=7 loops=1)
+              Index Cond: ((employee_id = 'H0199'::text) AND (bill_date >= '2026-01-01'::date) AND (bill_date < '2026-02-01'::date))
+              Buffers: shared hit=2
+Planning Time: 0.160 ms
+Execution Time: 0.036 ms
 ```
 
 ## R3 daily meal total
@@ -65,24 +99,24 @@ SELECT COALESCE(SUM(amount), 0) FROM bills WHERE employee_id = %s AND bill_date 
 
 Without `ix_bills_emp_date`:
 ```
-Aggregate  (cost=98.50..98.52 rows=1 width=32) (actual time=0.659..0.661 rows=1 loops=1)
+Aggregate  (cost=98.50..98.52 rows=1 width=32) (actual time=0.266..0.267 rows=1 loops=1)
   Buffers: shared hit=40
-  ->  Seq Scan on bills_2026_01 bills  (cost=0.00..98.50 rows=1 width=5) (actual time=0.647..0.649 rows=1 loops=1)
+  ->  Seq Scan on bills_2026_01 bills  (cost=0.00..98.50 rows=1 width=5) (actual time=0.262..0.263 rows=1 loops=1)
         Filter: ((employee_id = 'H0199'::text) AND (bill_date = '2026-01-03'::date) AND (category = 'meal'::text) AND (status = 'approve'::text))
         Rows Removed by Filter: 2924
         Buffers: shared hit=40
-Planning Time: 0.357 ms
-Execution Time: 0.691 ms
+Planning Time: 0.103 ms
+Execution Time: 0.275 ms
 ```
 
 With `ix_bills_emp_date`:
 ```
-Aggregate  (cost=8.31..8.32 rows=1 width=32) (actual time=0.019..0.020 rows=1 loops=1)
+Aggregate  (cost=8.31..8.32 rows=1 width=32) (actual time=0.015..0.015 rows=1 loops=1)
   Buffers: shared hit=3
-  ->  Index Scan using bills_2026_01_employee_id_bill_date_idx on bills_2026_01 bills  (cost=0.28..8.30 rows=1 width=5) (actual time=0.014..0.015 rows=1 loops=1)
+  ->  Index Scan using bills_2026_01_employee_id_bill_date_idx on bills_2026_01 bills  (cost=0.28..8.30 rows=1 width=5) (actual time=0.011..0.012 rows=1 loops=1)
         Index Cond: ((employee_id = 'H0199'::text) AND (bill_date = '2026-01-03'::date))
         Filter: ((category = 'meal'::text) AND (status = 'approve'::text))
         Buffers: shared hit=3
-Planning Time: 0.127 ms
-Execution Time: 0.031 ms
+Planning Time: 0.113 ms
+Execution Time: 0.025 ms
 ```

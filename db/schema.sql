@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS claims (
     employee_id  TEXT        NOT NULL,
     grade        TEXT,
     trip_purpose TEXT,
+    manager_note TEXT,
     travel_start DATE,
     travel_end   DATE,
     raw          JSONB       NOT NULL,

@@ -62,7 +62,7 @@ def accuracy(rows: list[dict], preds: list[Result]) -> tuple[float, float]:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--split", choices=["dev", "test"], required=True)
+    ap.add_argument("--split", choices=["dev", "test", "kickoff"], required=True)
     ap.add_argument("--score-only", action="store_true", help="score predictions/<split>.csv")
     ap.add_argument("--errors", action="store_true", help="list wrong claims")
     args = ap.parse_args()

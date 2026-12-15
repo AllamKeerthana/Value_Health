@@ -12,6 +12,8 @@ OUT = Path("docs/query_plans.md")
 QUERIES = [  # title, index, SQL, columns supplying the parameters
     ("R2 duplicate check", "uq_bills_identity", db.DUPLICATE_SQL, "vendor, bill_no, bill_date, amount"),
     ("R2 same bill, other vendor", "uq_bills_identity", db.LOOKALIKE_SQL, "bill_no, bill_date, amount"),
+    ("R9 monthly total (new at kickoff)", "ix_bills_emp_date", db.MONTH_TOTAL_SQL,
+     "employee_id, date_trunc('month', bill_date)::date, (date_trunc('month', bill_date) + interval '1 month')::date"),
     ("R3 daily meal total", "ix_bills_emp_date", db.MEAL_TOTAL_SQL, "employee_id, bill_date"),
 ]
 

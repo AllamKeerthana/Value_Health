@@ -1,5 +1,6 @@
 """All SQL lives here. Parameterised queries only."""
 import os
+from datetime import timedelta
 
 import psycopg
 
@@ -22,6 +23,14 @@ LOOKALIKE_SQL = (
 )
 
 
+# New pattern added at kickoff (R9): a month's total per employee. Served by ix_bills_emp_date,
+# and the date range lets the planner read one monthly partition.
+MONTH_TOTAL_SQL = (
+    "SELECT COALESCE(SUM(amount), 0) FROM bills "
+    "WHERE employee_id = %s AND bill_date >= %s AND bill_date < %s AND status = 'approve'"
+)
+
+
 def connect() -> psycopg.Connection:
     url = os.getenv("DATABASE_URL")
     if not url:
@@ -40,6 +49,12 @@ def approved_meal_total(conn, claim: Claim) -> float:
     return float(row[0])
 
 
+def approved_month_total(conn, claim: Claim) -> float:
+    first = claim.bill_date.replace(day=1)
+    following = (first + timedelta(days=32)).replace(day=1)
+    return float(conn.execute(MONTH_TOTAL_SQL, (claim.employee_id, first, following)).fetchone()[0])
+
+
 def find_duplicate(conn, claim: Claim) -> int | None:
     """Claim id that already holds this bill, if any."""
     row = conn.execute(DUPLICATE_SQL, (claim.vendor, claim.bill_no, claim.bill_date, claim.amount)).fetchone()
@@ -53,9 +68,9 @@ def find_lookalike(conn, claim: Claim) -> int | None:
 
 def insert_claim(conn, claim: Claim) -> int:
     row = conn.execute(
-        "INSERT INTO claims (employee_id, grade, trip_purpose, travel_start, travel_end, raw) "
-        "VALUES (%s,%s,%s,%s,%s,%s) RETURNING id",
-        (claim.employee_id, claim.grade, claim.trip_purpose, claim.travel_start,
+        "INSERT INTO claims (employee_id, grade, trip_purpose, manager_note, travel_start, travel_end, raw) "
+        "VALUES (%s,%s,%s,%s,%s,%s,%s) RETURNING id",
+        (claim.employee_id, claim.grade, claim.trip_purpose, claim.manager_note, claim.travel_start,
          claim.travel_end, claim.model_dump_json()),
     ).fetchone()
     return row[0]

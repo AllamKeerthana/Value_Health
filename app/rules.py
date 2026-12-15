@@ -3,7 +3,8 @@
 Each check returns a Decision if it fires, otherwise None. The first firing
 check wins; if none fire the claim is approved. Parameters come from
 policy/policy.yaml; the wording is in policy/POLICY.md.
-R2 (duplicate bill) needs the database and lives in app/service.py.
+R2 (duplicate bill) needs the database and lives in app/service.py; the totals R3 and R9
+need come from SQL and are passed in.
 """
 import re
 from datetime import date
@@ -40,11 +41,23 @@ def _r7_age(c: Claim, p: dict, **_):
                         reason="Bill date is after the submission date.")
 
 
-def _r3_meal(c: Claim, p: dict, meal_total: float):
+def _r3_meal(c: Claim, p: dict, meal_total: float = 0.0, **_):
     cap = p["R3"]["daily_cap"]
     if c.category == "meal" and meal_total + c.amount > cap:
         return Decision(decision="reject", rule_no="R3",
                         reason=f"Meals for the day would reach {meal_total + c.amount:.0f}, above the {cap} cap.")
+
+
+def _r9_month(c: Claim, p: dict, month_total: float = 0.0, **_):
+    cap = p["R9"]["monthly_cap"]
+    if month_total + c.amount > cap:
+        return Decision(decision="reject", rule_no="R9",
+                        reason=f"Approved bills for the month would reach {month_total + c.amount:.0f}, above the {cap} cap.")
+
+
+def _r8_weekend(c: Claim, p: dict, **_):
+    if c.bill_date.weekday() >= 5 and not c.manager_note:
+        return Decision(decision="needs_more_info", rule_no="R8", reason="Bill is dated on a weekend; a manager note is required.")
 
 
 def _r4_cab(c: Claim, p: dict, **_):
@@ -71,15 +84,15 @@ def _r5_hotel(c: Claim, p: dict, **_):
 
 # Rejections come before requests for information: no point asking for a GST
 # number on a bill that will be rejected anyway.
-CHECKS = [_r7_age, _r3_meal, _r4_cab, _r6_gst, _r5_hotel]
+CHECKS = [_r7_age, _r3_meal, _r9_month, _r4_cab, _r6_gst, _r5_hotel, _r8_weekend]
 
 
-def evaluate(claim: Claim, policy: dict, meal_total: float = 0.0) -> Decision:
+def evaluate(claim: Claim, policy: dict, meal_total: float = 0.0, month_total: float = 0.0) -> Decision:
     incomplete = check_complete(claim)
     if incomplete:
         return incomplete
     for check in CHECKS:
-        result = check(claim, policy, meal_total=meal_total)
+        result = check(claim, policy, meal_total=meal_total, month_total=month_total)
         if result:
             return result
     return Decision(decision="approve", rule_no="OK", reason="All policy checks passed.")

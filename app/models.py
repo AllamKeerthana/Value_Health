@@ -14,6 +14,7 @@ class Claim(BaseModel):
     employee_id: str = Field(min_length=1)
     grade: Optional[str] = None
     trip_purpose: Optional[str] = None
+    manager_note: Optional[str] = None
     travel_start: Optional[date] = None
     travel_end: Optional[date] = None
     bill_text: Optional[str] = Field(default=None, max_length=20_000)
@@ -36,7 +37,7 @@ class Claim(BaseModel):
         # Case and spacing must not let the same bill slip past the duplicate check.
         return " ".join(v.split()).upper() or None if v else None
 
-    @field_validator("trip_purpose")
+    @field_validator("trip_purpose", "manager_note")
     @classmethod
     def blank_is_missing(cls, v: Optional[str]) -> Optional[str]:
         return v.strip() or None if v else None

@@ -68,3 +68,16 @@ def test_amount_is_rounded_to_paise():
     assert claim(amount=100.006).amount == 100.01
     with pytest.raises(ValueError):
         claim(amount=0.001)
+
+
+def test_weekend_bill_needs_manager_note():
+    saturday = date(2026, 1, 17)
+    assert outcome(claim(bill_date=saturday)) == ("needs_more_info", "R8")
+    assert outcome(claim(bill_date=saturday, manager_note="ok by R. Menon")) == ("approve", "OK")
+    assert outcome(claim(bill_date=saturday, manager_note="   ")) == ("needs_more_info", "R8")
+
+
+def test_monthly_cap_counts_approved_bills_of_the_month():
+    train = dict(category="train", amount=6000, gst_no=GST)
+    assert outcome(claim(**train), month_total=19800) == ("reject", "R9")
+    assert outcome(claim(**train), month_total=19000) == ("approve", "OK")
