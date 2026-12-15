@@ -14,5 +14,7 @@
   The fix since then has not been re-measured.
 - With the LLM on, bill text is sent to the provider. Use synthetic bills only.
 - No policy retrieval.
+- Monthly partitions end at 2027-12; later dates fall into `bills_other`.
+- The web form has no fields for typing bill values; it sends the bill text.
 - Synthetic data only; see [DATA.md](../DATA.md).
 - No deployed URL.

@@ -10,9 +10,9 @@ accuracy on a sealed test set against a baseline. Code freeze 18:00.
 | 2 | Hand-written challenge bills, one batch for fixing and one held back | Both scores reported |
 | 3 | Hand-check dev and test labels | Noted in DATA.md |
 | 4 | Kickoff rules and data-layer change | New claims added, re-evaluated |
-| 5 | AI_USAGE.md added, CI green, fresh-clone run | Final push before 18:00 |
+| 5 | AI_USAGE.md added, fresh-clone run | Final push before 18:00 |
 
-If behind: drop the deployed URL, then partitioning. Never drop evaluation, query plans or docs.
+If behind: drop the deployed URL. Never drop evaluation, query plans or docs.
 
 ## Requirement checklist
 | Requirement (brief) | Status |
@@ -33,11 +33,12 @@ If behind: drop the deployed URL, then partitioning. Never drop evaluation, quer
 | Query plans before and after | Built |
 | Evaluation against baselines, error analysis (dev) | Built |
 | `docs/`, DATA.md | Built; update after each change |
-| CI workflow | Written, not yet run on GitHub |
+| CI workflow | Passing on GitHub |
 | Split committed before tuning | Done |
 | Extraction tuning on dev, sealed test predictions | Done |
 | Hand-written challenge bills, reported separately | Template and scoring script ready |
 | Kickoff rules and data-layer change | At kickoff |
 | README "who built what" | Done |
 | AI_USAGE.md | To add before submission |
-| Stretch: policy retrieval, partitioning, deployed URL | If time |
+| Stretch: partitioning, web form | Built |
+| Stretch: policy retrieval, deployed URL | If time |

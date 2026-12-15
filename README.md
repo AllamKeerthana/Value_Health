@@ -56,7 +56,8 @@ All results above are patterns only.
 | `app/rules.py` | Rule checks, no DB |
 | `app/db.py` | All SQL, parameterised |
 | `app/service.py` | One claim end to end, one transaction |
-| `app/main.py` | `/health`, `/version`, `/extract`, `/claims/decide` |
+| `app/main.py` | Web form, `/health`, `/version`, `/extract`, `/claims/decide` |
+| `app/static/index.html` | Web form for checking a claim |
 | `db/schema.sql` | Tables, constraints, indexes |
 | `scripts/` | Data generator, split, history loader, evaluation, query plans |
 | `tests/` | Rules, extraction, API smoke, database behaviour |
@@ -87,5 +88,5 @@ take the three lookups from 0.3 to 0.7 ms down to 0.05 ms or less
 Main limitation: accuracy on bills from outside our generator is unmeasured.
 
 ## Who built what
-- AllamKeerthana: pipeline, policy, data, evaluation and docs.
-- Second member: see [TASKS.md](TASKS.md); to be filled in from their commits.
+- AllamKeerthana: pipeline, API and web form, database, policy, data, evaluation and docs.
+- Second member: hand-written challenge bills ([TASKS.md](TASKS.md)).
