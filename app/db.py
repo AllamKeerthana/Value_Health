@@ -15,6 +15,11 @@ DUPLICATE_SQL = (
     "SELECT claim_id FROM bills WHERE vendor = %s AND bill_no = %s AND bill_date = %s "
     "AND amount = %s::numeric AND status <> 'needs_more_info'"
 )
+# Same bill under any vendor name: catches a misread or retyped vendor.
+LOOKALIKE_SQL = (
+    "SELECT claim_id FROM bills WHERE bill_no = %s AND bill_date = %s "
+    "AND amount = %s::numeric AND status <> 'needs_more_info' LIMIT 1"
+)
 
 
 def connect() -> psycopg.Connection:
@@ -38,6 +43,11 @@ def approved_meal_total(conn, claim: Claim) -> float:
 def find_duplicate(conn, claim: Claim) -> int | None:
     """Claim id that already holds this bill, if any."""
     row = conn.execute(DUPLICATE_SQL, (claim.vendor, claim.bill_no, claim.bill_date, claim.amount)).fetchone()
+    return row[0] if row else None
+
+
+def find_lookalike(conn, claim: Claim) -> int | None:
+    row = conn.execute(LOOKALIKE_SQL, (claim.bill_no, claim.bill_date, claim.amount)).fetchone()
     return row[0] if row else None
 
 

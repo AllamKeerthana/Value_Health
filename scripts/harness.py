@@ -2,13 +2,15 @@
 
     python -m scripts.harness
 
-Gates (non-zero exit on failure): lint, tests, dev accuracy.
+Gates (non-zero exit on failure): lint, tests, dev accuracy, and no stress case may read a
+value wrongly or approve a bill it should not.
 Stress report: dev bills rewritten in layouts the reader was not built for. It shows how the
-system fails; it is not an accuracy score, and it never touches the test set.
+system fails beyond those two gates; it is not an accuracy score, and never touches the test set.
 """
 import re
 import subprocess
 import sys
+from datetime import date
 
 from app.extract import extract_fields
 from scripts.evaluate import accuracy, load, run_system
@@ -35,7 +37,8 @@ def outcomes(rows: list[dict], change) -> dict:
         if old["bill_text"] == new["bill_text"]:
             continue
         want = old["expected"]
-        before, after = extract_fields(old["bill_text"]), extract_fields(new["bill_text"])
+        travel = tuple(date.fromisoformat(old["form"][k]) for k in ("travel_start", "travel_end"))
+        before, after = (extract_fields(r["bill_text"], travel) for r in (old, new))
         tally["bills"] += 1
         # A value that changed is worse than a missing one: nobody is asked to check it.
         tally["misread"] += any(str(after[k]).lower() != str(before[k]).lower()
@@ -69,6 +72,8 @@ def main() -> None:
         t = outcomes(rows, change)
         print(f"{name:<20}{t['bills']:>8}{t['correct']:>8}{t['asked']:>7}{t['wrong']:>7}"
               f"{t['paid_wrongly']:>14}{t['misread']:>9}")
+        if t["paid_wrongly"] or t["misread"]:
+            failed.append(f"stress: {name}")
 
     print("\nFAILED: " + ", ".join(failed) if failed else "\nall gates passed")
     sys.exit(1 if failed else 0)

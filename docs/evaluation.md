@@ -46,17 +46,22 @@ Predictions: [`predictions/test.csv`](../predictions/test.csv).
 | New total label (`To Pay:`) | 78 | 6 | 72 | 0 | 0 |
 | Total on the next line | 78 | 78 | 0 | 0 | 0 |
 | New bill number label (`Txn ID:`) | 80 | 8 | 72 | 0 | 0 |
-| Month-first date | 37 | 4 | 19 | 14 | 17 |
-| Greeting line on top | 80 | 80 | 0 | 0 | 5 |
+| Month-first date | 37 | 3 | 34 | 0 | 0 |
+| Greeting line on top | 80 | 80 | 0 | 0 | 0 |
 | All lower case | 80 | 80 | 0 | 0 | 0 |
 
-Unknown labels fail safely: the system asks. Month-first dates and unlabelled vendor names fail
-silently. A greeting read as the vendor could let one bill be claimed twice.
+Changes the reader does not understand now lead to a question, not a wrong value.
+
+The first run of this test found silent mistakes: month-first dates (17 misread, 14 wrong
+decisions) and a greeting read as the vendor (5 misread). Fixed by leaving a date unclear when
+month-first is possible and day-first falls outside the trip, skipping greeting lines, and holding
+a bill that matches another in everything but the vendor. The test set was run again after these
+fixes; its results did not change.
 
 ## Where it is expected to fail
 Not measured; these follow from how the extractor works.
 - Totals with other labels (`To Pay`, `Balance Due`) or on a different line from the number.
 - Category words outside the keyword lists.
-- A header line such as an address or greeting being read as the vendor name.
-- Month-first dates, which are read as day-first.
+- An address or slogan on the first line being read as the vendor name.
+- A month-first date whose day-first reading is also inside the trip, or with no trip dates given.
 - OCR noise, spelling errors, other languages.

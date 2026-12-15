@@ -38,6 +38,13 @@ def test_duplicate_bill_rejected_ignoring_case(conn):
     assert run(conn, claim(emp, bill_no=bill, vendor="  cafe ")) == "R2"
 
 
+def test_same_bill_under_another_vendor_name_is_held(conn):
+    emp, bill = uuid.uuid4().hex, uuid.uuid4().hex
+    assert run(conn, claim(emp, bill_no=bill)) == "OK"
+    d = service.decide_claim(conn, claim(emp, bill_no=bill, vendor="Welcome"), P)
+    assert (d.decision, d.rule_no) == ("needs_more_info", "R2")
+
+
 def test_bill_awaiting_info_can_be_resubmitted(conn):
     emp, bill = uuid.uuid4().hex, uuid.uuid4().hex
     assert run(conn, claim(emp, bill_no=bill, amount=700)) == "R6"

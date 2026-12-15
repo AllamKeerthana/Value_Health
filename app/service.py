@@ -25,6 +25,11 @@ def decide_claim(conn, claim: Claim, policy: dict) -> Decision:
             original = db.find_duplicate(conn, claim)
             if original:
                 decision = _duplicate(original)
+            elif lookalike := db.find_lookalike(conn, claim):
+                decision = Decision(
+                    decision="needs_more_info", rule_no="R2",
+                    reason=f"Possible duplicate of claim {lookalike}: same bill number, date and amount.")
+                db.insert_bill(conn, claim_id, claim, decision.decision)
             else:
                 decision = rules.evaluate(claim, policy, db.approved_meal_total(conn, claim))
                 if not db.insert_bill(conn, claim_id, claim, decision.decision):

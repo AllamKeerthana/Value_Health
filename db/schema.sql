@@ -27,8 +27,9 @@ CREATE TABLE IF NOT EXISTS bills (
 );
 
 -- R2: one bill, one claim. Bills still awaiting information may be resubmitted.
+-- vendor is last so the same index also finds the bill under another vendor name.
 CREATE UNIQUE INDEX IF NOT EXISTS uq_bills_identity
-    ON bills (vendor, bill_no, bill_date, amount)
+    ON bills (bill_no, bill_date, amount, vendor)
     WHERE status <> 'needs_more_info';
 
 -- R3: meal total per employee per day.

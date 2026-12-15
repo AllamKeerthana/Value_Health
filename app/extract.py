@@ -1,7 +1,7 @@
 """Bill text -> bill fields. A field that is missing or ambiguous is left out,
 so rule R1 asks for it instead of the system guessing."""
 import re
-from datetime import datetime
+from datetime import date, datetime
 
 from app.models import MAX_AMOUNT, Claim
 
@@ -17,6 +17,7 @@ _PATTERNS = {
 }
 _DATE_FORMATS = ("%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y", "%d %b %Y", "%d %B %Y")  # day before month
 _TIME_FORMATS = ("%H:%M", "%I:%M%p")
+_GREETING = r"(?i)\b(?:welcome|thank|thanks|hello|visit again)\b"
 # Line-anchored so "Sub Total" and "Tax Total" are not read as the bill total.
 _TOTAL = (r"(?im)^\s*(?:grand\s+total|net\s+total|total\s+amount|total|amount\s+payable)\s*[:\-]?\s*"
           r"(?:rs\.?|inr|₹)?\s*([\d,]+(?:\.\d{1,2})?)\s*(?:/-)?\s*$")
@@ -39,7 +40,8 @@ def _parse(raw: str, formats: tuple[str, ...]) -> datetime | None:
 
 def _unlabelled_vendor(text: str) -> str | None:
     """A first line with no label, number or document word is taken as the vendor's name."""
-    first = next((line.strip(" *=-\t") for line in text.splitlines() if line.strip()), "")
+    lines = (line.strip(" *=-\t") for line in text.splitlines())
+    first = next((line for line in lines if line and not re.search(_GREETING, line)), "")
     if first and not re.search(r"(?i):|\d|\b(?:receipt|invoice|bill|ticket|total)\b", first):
         return first
     return None
@@ -55,7 +57,20 @@ def _category(text: str, vendor: str | None) -> str | None:
     return None
 
 
-def extract_fields(text: str) -> dict:
+def _bill_date(raw: str, travel: tuple[date, date] | None) -> date | None:
+    """Dates are read day-first. If month-first would also be valid and the day-first
+    reading is outside the trip, the date is unclear."""
+    parsed = _parse(raw, _DATE_FORMATS)
+    if not parsed:
+        return None
+    day = parsed.date()
+    either_way = re.match(r"\d{1,2}[/\-]\d{1,2}[/\-]", raw) and day.day <= 12 and day.day != day.month
+    if either_way and travel and not travel[0] <= day <= travel[1]:
+        return None
+    return day
+
+
+def extract_fields(text: str, travel: tuple[date, date] | None = None) -> dict:
     out: dict = {}
     for field, pattern in _PATTERNS.items():
         m = re.search(pattern, text)
@@ -74,9 +89,9 @@ def extract_fields(text: str) -> dict:
         out["amount"] = totals.pop()
 
     if "bill_date" in out:
-        day = _parse(out.pop("bill_date"), _DATE_FORMATS)
+        day = _bill_date(out.pop("bill_date"), travel)
         if day:
-            out["bill_date"] = day.date().isoformat()
+            out["bill_date"] = day.isoformat()
     if "bill_time" in out:
         raw = out.pop("bill_time").upper().replace(" ", "")
         raw = raw.replace("A.M", "AM").replace("P.M", "PM").rstrip(".").replace(".", ":")
@@ -91,4 +106,5 @@ def fill_from_text(claim: Claim) -> Claim:
     if not claim.bill_text:
         return claim
     typed = claim.model_dump(exclude_unset=True, exclude_none=True)
-    return Claim.model_validate({**extract_fields(claim.bill_text), **typed})
+    travel = (claim.travel_start, claim.travel_end) if claim.travel_start and claim.travel_end else None
+    return Claim.model_validate({**extract_fields(claim.bill_text, travel), **typed})

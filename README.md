@@ -65,10 +65,10 @@ PostgreSQL: the system needs a uniqueness guarantee, per-day sums and atomic aud
 
 | Index | Query it serves |
 |---|---|
-| `uq_bills_identity` (unique, partial) | R2 duplicate check |
+| `uq_bills_identity` (unique, partial) | R2 duplicate check, with or without the vendor |
 | `ix_bills_emp_date` | R3 daily meal total |
 
-On 50,000 rows R2 goes from 1.91 ms to 0.05 ms and R3 from 9.42 ms to 0.08 ms
+On 50,000 rows the R2 lookups go from 2.1 and 10.8 ms to under 0.1 ms, and R3 from 9.1 ms to 0.05 ms
 ([query plans](docs/query_plans.md)). Details: [data model](docs/data-model.md).
 
 ## Documentation

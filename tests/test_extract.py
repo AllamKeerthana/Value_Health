@@ -1,4 +1,4 @@
-from datetime import time
+from datetime import date, time
 
 import pytest
 
@@ -31,6 +31,16 @@ def test_less_common_layout():
 ])
 def test_time_formats(line, expected):
     assert extract_fields(line).get("bill_time") == expected
+
+
+def test_date_readable_both_ways_outside_the_trip_is_left_out():
+    trip = (date(2026, 12, 4), date(2026, 12, 6))
+    assert extract_fields("Date: 05/12/2026", trip)["bill_date"] == "2026-12-05"
+    assert "bill_date" not in extract_fields("Date: 12/05/2026", trip)  # month-first layout
+
+
+def test_greeting_is_not_read_as_vendor():
+    assert extract_fields("Welcome!\nCedar Stay\nLodging")["vendor"] == "Cedar Stay"
 
 
 def test_bill_body_outranks_vendor_name():

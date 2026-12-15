@@ -14,8 +14,11 @@ claims 1 --- 1    decisions
 ## Indexes
 | Index | Columns | Query | Measured on 50,000 rows |
 |---|---|---|---|
-| `uq_bills_identity` (unique, `WHERE status <> 'needs_more_info'`) | vendor, bill_no, bill_date, amount | R2 | 1.91 ms to 0.05 ms |
-| `ix_bills_emp_date` | employee_id, bill_date | R3 | 9.42 ms to 0.08 ms |
+| `uq_bills_identity` (unique, `WHERE status <> 'needs_more_info'`) | bill_no, bill_date, amount, vendor | R2 same bill | 2.08 ms to 0.05 ms |
+| (same index) | | R2 same bill, other vendor | 10.78 ms to 0.04 ms |
+| `ix_bills_emp_date` | employee_id, bill_date | R3 | 9.12 ms to 0.05 ms |
+
+`vendor` is last so that one index serves both R2 lookups.
 
 Full plans: [query_plans.md](query_plans.md). Timings are from one laptop run.
 Primary keys and `UNIQUE (claim_id)` are constraints; no query above depends on them.

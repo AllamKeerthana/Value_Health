@@ -1,4 +1,4 @@
-"""EXPLAIN ANALYZE the app's two frequent reads with and without their index.
+"""EXPLAIN ANALYZE the app's frequent reads with and without their index.
 
     python -m scripts.query_plans   ->  docs/query_plans.md
 
@@ -11,6 +11,7 @@ from app import db
 OUT = Path("docs/query_plans.md")
 QUERIES = [  # title, index, SQL, columns supplying the parameters
     ("R2 duplicate check", "uq_bills_identity", db.DUPLICATE_SQL, "vendor, bill_no, bill_date, amount"),
+    ("R2 same bill, other vendor", "uq_bills_identity", db.LOOKALIKE_SQL, "bill_no, bill_date, amount"),
     ("R3 daily meal total", "ix_bills_emp_date", db.MEAL_TOTAL_SQL, "employee_id, bill_date"),
 ]
 
