@@ -7,6 +7,7 @@ rules:
   R4: {text: "Cabs are reimbursed only at/after 21:00 or for airport trips.", after_hour: 21}
   R5: {text: "Hotels above the nightly limit need prior approval.", nightly_limit: 4000}
   R6: {text: "Bills above the threshold need a valid 15-character GST number.", gst_threshold: 500}
+  R7: {text: "Claims must be submitted within the allowed number of days of the bill date.", max_age_days: 30}
   R8: {text: "A bill dated on a weekend needs a manager note."}
   R9: {text: "Approved bills for one employee may total at most the monthly cap per bill month.", monthly_cap: 25000}
-  R7: {text: "Claims must be submitted within the allowed number of days of the bill date.", max_age_days: 30}
+ 
