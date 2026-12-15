@@ -41,7 +41,13 @@ def _ask(text: str) -> str:
         )
         if r.status_code != 429 or attempt == 2:  # free tiers rate-limit
             break
-        time.sleep(5 * (attempt + 1))
+        try:
+            wait = float(r.headers.get("retry-after", ""))
+        except ValueError:
+            wait = 5 * (attempt + 1)
+        if wait > 30:  # daily quota used up: do not hold the request
+            break
+        time.sleep(wait)
     r.raise_for_status()
     return r.json()["choices"][0]["message"]["content"]
 

@@ -6,7 +6,7 @@ accuracy on a sealed test set against a baseline. Code freeze 18:00.
 ## Next steps
 | # | Task | Done when |
 |---|---|---|
-| 1 | Measure the LLM reader with a live key | Dev and challenge scores with and without it are in the evaluation |
+| 1 | Diagnose and re-measure the LLM reader | It does not lower dev accuracy or approve wrongly; otherwise it stays off |
 | 2 | Hand-written challenge bills, one batch for fixing and one held back | Both scores reported |
 | 3 | Hand-check dev and test labels | Noted in DATA.md |
 | 4 | Kickoff rules and data-layer change | New claims added, re-evaluated |
@@ -17,7 +17,7 @@ If behind: drop the deployed URL, then partitioning. Never drop evaluation, quer
 ## Requirement checklist
 | Requirement (brief) | Status |
 |---|---|
-| Extract vendor, date, amount, category, GST; store each claim | Built; LLM reader not yet measured live |
+| Extract vendor, date, amount, category, GST; store each claim | Built; LLM reader off until re-measured |
 | Claim, bill and decision tables with keys and CHECKs | Built |
 | Rule number and reason on every decision, audit row | Built |
 | Daily meal cap computed in SQL | Built (`SUM`) |

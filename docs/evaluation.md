@@ -58,6 +58,19 @@ month-first is possible and day-first falls outside the trip, skipping greeting 
 a bill that matches another in everything but the vendor. The test set was run again after these
 fixes; its results did not change.
 
+## LLM reader (measured once, then fixed)
+`openai/gpt-oss-20b` on Groq, `python -m scripts.compare_reader`. Right on decision and rule:
+
+| Bills | n | Patterns | Patterns + LLM | Wrongly approved with LLM |
+|---|---|---|---|---|
+| Dev, unchanged | 80 | 80 | 69 | 4 |
+| New total label (sample) | 20 | 1 | 15 | 1 |
+
+1 and 2 calls failed respectively. The model helped on unfamiliar labels and hurt on known ones.
+One cause was found in the code: when a bill showed two different totals, the model could pick
+one. That is fixed and unit-tested, but **not re-measured**, because the free tier's daily request
+limit was used up. The other errors have not been diagnosed. The reader is therefore off by default.
+
 ## Where it is expected to fail
 Not measured; these follow from how the extractor works.
 - Totals with other labels (`To Pay`, `Balance Due`) or on a different line from the number.

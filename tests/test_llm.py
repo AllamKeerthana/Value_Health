@@ -38,6 +38,25 @@ def test_invented_value_is_ignored(monkeypatch):
     assert read(monkeypatch, amount=999).amount is None
 
 
+def test_model_cannot_settle_conflicting_totals(monkeypatch):
+    use_model(monkeypatch, answer(amount=500))
+    c = fill_from_text(Claim(employee_id="E1", bill_text="Cafe\nTotal: 500\nTotal: 650"))
+    assert c.amount is None
+
+
+def test_long_rate_limit_gives_up_at_once(monkeypatch):
+    calls = []
+
+    def limited(*_a, **_kw):
+        calls.append(1)
+        return httpx.Response(429, headers={"retry-after": "900"}, request=httpx.Request("POST", "http://test"))
+
+    for key in ("LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL"):
+        monkeypatch.setenv(key, "test")
+    monkeypatch.setattr(httpx, "post", limited)
+    assert llm.read(BILL) is None and len(calls) == 1
+
+
 def test_disagreement_leaves_the_field_empty(monkeypatch):
     c = read(monkeypatch, vendor="Lodging", bill_no="HT-7")
     assert c.vendor is None and c.bill_no == "HT-7"

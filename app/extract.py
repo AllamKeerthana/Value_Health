@@ -48,6 +48,10 @@ def _unlabelled_vendor(text: str) -> str | None:
     return None
 
 
+def _totals(text: str) -> set[float]:
+    return {float(t.replace(",", "")) for t in re.findall(_TOTAL, text) if t.strip(",")}
+
+
 def _category(text: str, vendor: str | None) -> str | None:
     """Read the bill body first; fall back to the vendor's name ("Hotel X" may sell lunch)."""
     body = text.replace(vendor, " ") if vendor else text
@@ -85,7 +89,7 @@ def extract_fields(text: str, travel: tuple[date, date] | None = None) -> dict:
     if category:
         out["category"] = category
 
-    totals = {float(t.replace(",", "")) for t in re.findall(_TOTAL, text) if t.strip(",")}
+    totals = _totals(text)
     if len(totals) == 1 and 0 < min(totals) < MAX_AMOUNT:  # conflicting totals are "unclear"
         out["amount"] = totals.pop()
 
@@ -106,7 +110,11 @@ def read_bill(text: str, travel: tuple[date, date] | None = None) -> dict:
     """Patterns, cross-checked by the second reader when one is configured."""
     fields = extract_fields(text, travel)
     model = llm.read(text)
-    return llm.reconcile(fields, model, text, travel) if model else fields
+    if not model:
+        return fields
+    if len(_totals(text)) > 1:  # the bill contradicts itself; no reader may pick a side
+        model.pop("amount", None)
+    return llm.reconcile(fields, model, text, travel)
 
 
 def fill_from_text(claim: Claim) -> Claim:

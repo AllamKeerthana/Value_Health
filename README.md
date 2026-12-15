@@ -2,7 +2,7 @@
 
 Reads an expense bill, checks it against a [numbered policy](policy/POLICY.md) and returns
 `approve | reject | needs_more_info` with the rule number and a one-line reason.
-Plan and status: [ROADMAP.md](ROADMAP.md).
+Plan and status: [ROADMAP.md](ROADMAP.md). Open work: [TASKS.md](TASKS.md).
 
 ## Run
 ```bash
@@ -44,7 +44,8 @@ docker compose run --rm tools python -m scripts.evaluate --split test --score-on
 Set `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` in `.env` (any OpenAI-compatible API). The model
 only reads fields; it never decides. Its values must appear in the bill, and where it disagrees
 with the patterns the system asks. Without a key, or if a call fails, patterns are used alone.
-**Its effect on accuracy has not been measured with a live model**; all results above are patterns only.
+**Leave it off for now:** its one live run lowered dev accuracy ([evaluation](docs/evaluation.md)).
+All results above are patterns only.
 
 ## Layout
 | Path | Role |
@@ -85,4 +86,5 @@ On 50,000 rows the R2 lookups go from 2.1 and 10.8 ms to under 0.1 ms, and R3 fr
 Main limitation: accuracy on bills from outside our generator is unmeasured.
 
 ## Who built what
-Solo entry: AllamKeerthana, all parts.
+- AllamKeerthana: pipeline, policy, data, evaluation and docs.
+- Second member: see [TASKS.md](TASKS.md); to be filled in from their commits.
